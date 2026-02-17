@@ -1,0 +1,22 @@
+package com.daolema.app.domain.model
+
+data class StatsResult(
+    val totalCount: Int,
+    val weekCount: Int,
+    val monthCount: Int,
+    val avgPerWeek: Float,
+    val avgPerMonth: Float,
+    val avgDurationMin: Float?,
+    val avgMood: Float?,
+    val weeklyData: List<Pair<String, Int>>,
+    val hourlyData: Map<Int, Int>,
+    val calendarData: Map<String, Int>,
+    val moodTrend: List<Pair<Long, Float>>,
+    val insights: List<Insight>,
+    val intervalStdDev: Float,
+    val stabilityScore: Int
+)
+
+enum class StatsPeriod {
+    WEEK, MONTH, YEAR, ALL
+}
