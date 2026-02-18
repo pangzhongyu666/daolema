@@ -12,9 +12,23 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Label
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.daolema.app.R
+import com.daolema.app.ui.theme.TextPrimary
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +40,12 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("📋 历史记录") })
+            TopAppBar(windowInsets = WindowInsets(0.dp),    // 去掉默认边距
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = TextPrimary
+                ),
+                title = { Text("导管记录") })
         }
     ) { padding ->
         Column(
@@ -77,7 +96,7 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
             Spacer(Modifier.height(8.dp))
 
             // Records list
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(uiState.records, key = { it.id }) { record ->
                     var showDelete by remember { mutableStateOf(false) }
                     Card(
@@ -85,49 +104,85 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .animateContentSize(),
-                        onClick = { showDelete = !showDelete }
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        )
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showDelete = !showDelete },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         dateFormat.format(Date(record.timestamp)),
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    if (record.duration != null) {
-                                        Text(
-                                            "时长：${record.duration}分钟",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Rounded.AccessTime, 
+                                            contentDescription = null, 
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
-                                    }
-                                    record.tags?.let {
+                                        Spacer(Modifier.width(4.dp))
                                         Text(
-                                            "🏷 $it",
+                                            "${record.duration ?: 0} min",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                    }
-                                    record.note?.let {
-                                        Text(
-                                            it,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                        )
+                                        
+                                        if (record.tags != null) {
+                                            Spacer(Modifier.width(12.dp))
+                                            Icon(
+                                                Icons.Rounded.Label, 
+                                                contentDescription = null, 
+                                                modifier = Modifier.size(14.dp),
+                                                tint = MaterialTheme.colorScheme.secondary
+                                            )
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                record.tags,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
-                                record.mood?.let { mood ->
-                                    Text(
-                                        moodEmojis.getOrElse(mood) { "😐" },
-                                        style = MaterialTheme.typography.headlineSmall
-                                    )
-                                }
+                                
+                                // Intensity/Mood Indicator (Dot instead of emoji)
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .background(
+                                            color = when((record.mood ?: 3)) {
+                                                1, 2 -> MaterialTheme.colorScheme.error // High intensity/Bad
+                                                4, 5 -> MaterialTheme.colorScheme.primary // Good
+                                                else -> MaterialTheme.colorScheme.tertiary // Neutral
+                                            },
+                                            shape = CircleShape
+                                        )
+                                )
+                            }
+                            
+                            if (record.note?.isNotEmpty() == true) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    record.note,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
                             }
 
                             if (showDelete) {
+                                Spacer(Modifier.height(8.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End
@@ -143,7 +198,7 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
                                     ) {
                                         Icon(Icons.Rounded.Delete, "删除", modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("删除")
+                                        Text("删除记录")
                                     }
                                 }
                             }
@@ -153,12 +208,18 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
 
                 if (uiState.records.isEmpty()) {
                     item {
-                        Text(
-                            "暂无记录",
-                            modifier = Modifier.padding(32.dp),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                stringResource(R.string.history_empty),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            )
+                        }
                     }
                 }
 

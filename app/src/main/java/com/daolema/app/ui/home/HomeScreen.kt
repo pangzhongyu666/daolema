@@ -13,8 +13,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.daolema.app.ui.home.components.*
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.daolema.app.R
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import com.daolema.app.ui.home.components.AchievementUnlockDialog
+import com.daolema.app.ui.home.components.ChallengeBanner
+import com.daolema.app.ui.home.components.ConfettiAnimation
+import com.daolema.app.ui.home.components.RecentRecordItem
+import com.daolema.app.ui.home.components.RecordDetailSheet
+import com.daolema.app.ui.home.components.RelapseRecoveryDialog
+import com.daolema.app.ui.home.components.RiskBanner
+import com.daolema.app.ui.home.components.StatChipRow
+import com.daolema.app.ui.home.components.StreakTimerCard
 import com.daolema.app.ui.theme.MainBackgroundGradient
+import com.daolema.app.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,12 +82,14 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     ) {
         Scaffold(
             containerColor = Color.Transparent,
+            // Remove default TopBar padding/inset handling if custom needed, but usually Scaffold handles it.
+            // User said "TopBar too wide" (maybe too tall?). Let's use a smaller, cleaner header or just custom Row.
             topBar = {
-                TopAppBar(
-                    title = { Text("DaoLeMa", color = MaterialTheme.colorScheme.onBackground) },
+                TopAppBar(title = { Text(stringResource(R.string.app_name)) },
+                    windowInsets = WindowInsets(0.dp),    // 去掉默认边距
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
+                        titleContentColor = TextPrimary
                     )
                 )
             }
@@ -123,27 +142,46 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                             .padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        // 主按钮 - 渐变背景
                         Button(
                             onClick = viewModel::quickRecord,
-                            modifier = Modifier.weight(1f).height(56.dp),
+                            modifier = Modifier.weight(1f).height(58.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             elevation = ButtonDefaults.buttonElevation(
-                                defaultElevation = 6.dp,
-                                pressedElevation = 2.dp
-                            )
+                                defaultElevation = 8.dp,
+                                pressedElevation = 4.dp
+                            ),
+                            shape = RoundedCornerShape(18.dp)
                         ) {
-                            Text("⚡ Quick Record")
+                            Icon(Icons.Rounded.FlashOn, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(R.string.home_quick_record),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            )
                         }
+                        // 次按钮 - 更明显的边框
                         OutlinedButton(
                             onClick = viewModel::showDetailSheet,
-                            modifier = Modifier.weight(1f).height(56.dp),
+                            modifier = Modifier.weight(1f).height(58.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onBackground
-                            )
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.5.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                            ),
+                            shape = RoundedCornerShape(18.dp)
                         ) {
-                            Text("📝 Details")
+                            Icon(Icons.Rounded.Edit, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(R.string.home_details),
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            )
                         }
                     }
                 }
@@ -152,7 +190,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 if (uiState.recentRecords.isNotEmpty()) {
                     item {
                         Text(
-                            "Recent Activity",
+                            "最近导管记录",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)

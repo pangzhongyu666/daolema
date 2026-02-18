@@ -12,8 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.daolema.app.R
 import com.daolema.app.data.db.entity.Challenge
 import com.daolema.app.ui.theme.*
 
@@ -22,7 +25,7 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
     val progress = (streakDays.toFloat() / challenge.targetDays).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(600),
+        animationSpec = tween(800),
         label = "progress"
     )
 
@@ -35,15 +38,23 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
     ) {
         Box(
             modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
                 .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(ZenPurple, DeepIndigo)
-                    ),
-                    shape = RoundedCornerShape(16.dp)
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            RoyalPurple.copy(alpha = 0.9f),
+                            ElectricBlue.copy(alpha = 0.7f),
+                            NeonCyan.copy(alpha = 0.5f)
+                        )
+                    )
                 )
-                .padding(16.dp)
         ) {
-            Column {
+            // 内层半透明遮罩
+            Column(
+                modifier = Modifier
+                    .background(SurfaceDark.copy(alpha = 0.3f))
+                    .padding(20.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -51,64 +62,72 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
                 ) {
                     Column {
                         Text(
-                            "CURRENT CHALLENGE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TealAccent,
-                            fontWeight = FontWeight.Bold
+                            stringResource(R.string.challenge_active),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 2.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = NeonCyan
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            "${challenge.targetDays} DAYS TARGET",
-                            style = MaterialTheme.typography.titleMedium,
+                            stringResource(R.string.challenge_target_days, challenge.targetDays),
+                            style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                     }
+                    // 百分比显示 - 渐变文字
                     Text(
                         "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.displaySmall,
-                        color = GoldAccent,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontWeight = FontWeight.Black,
+                            brush = Brush.linearGradient(
+                                colors = listOf(NeonCyan, CyberPink)
+                            )
+                        )
                     )
                 }
                 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
 
-                // Custom Progress Bar
+                // Custom Progress Bar - 现代渐变进度条
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.3f))
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(NightBlack.copy(alpha = 0.5f))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(animatedProgress)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(5.dp))
                             .background(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(TealAccent, TealDark)
+                                    colors = listOf(CyberPink, NeonCyan, ElectricBlue)
                                 )
                             )
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "DAY $streakDays",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
+                        stringResource(R.string.challenge_day_n, streakDays),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "${challenge.targetDays - streakDays} LEFT",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
+                        stringResource(R.string.challenge_days_left, challenge.targetDays - streakDays),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }

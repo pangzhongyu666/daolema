@@ -53,8 +53,27 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(activeChallenge = challenge) }
             }
         }
-        loadStats()
+        viewModelScope.launch {
+            recordRepo.getRecentFlow(5).collect { recent ->
+                _uiState.update { it.copy(recentRecords = recent) }
+            }
+        }
+        loadStats() // Keeps loading counts, but recent records are now real-time
         loadRisk()
+    }
+
+    // ... (rest of methods)
+
+    private fun loadStats() {
+        viewModelScope.launch {
+            val today = recordRepo.countToday()
+            val week = recordRepo.countThisWeek()
+            val month = recordRepo.countThisMonth()
+            // Recent records handled by Flow now
+            _uiState.update {
+                it.copy(todayCount = today, weekCount = week, monthCount = month)
+            }
+        }
     }
 
     fun quickRecord() {
@@ -96,17 +115,6 @@ class HomeViewModel @Inject constructor(
     fun dismissAchievement() = _uiState.update { it.copy(newAchievements = emptyList()) }
     fun dismissRelapse() = _uiState.update { it.copy(relapseMessage = null) }
 
-    private fun loadStats() {
-        viewModelScope.launch {
-            val today = recordRepo.countToday()
-            val week = recordRepo.countThisWeek()
-            val month = recordRepo.countThisMonth()
-            val recent = recordRepo.getRecent(5)
-            _uiState.update {
-                it.copy(todayCount = today, weekCount = week, monthCount = month, recentRecords = recent)
-            }
-        }
-    }
 
     private fun loadRisk() {
         viewModelScope.launch {

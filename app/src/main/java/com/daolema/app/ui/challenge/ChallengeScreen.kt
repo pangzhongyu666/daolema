@@ -2,16 +2,31 @@ package com.daolema.app.ui.challenge
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.daolema.app.R
+import com.daolema.app.ui.home.components.ChallengeBanner
+import com.daolema.app.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -19,6 +34,7 @@ import java.util.*
 @Composable
 fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
+    var showGiveUpDialog by remember { mutableStateOf(false) }
 
     if (uiState.showCreateDialog) {
         CreateChallengeDialog(
@@ -26,150 +42,225 @@ fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
             onCreate = viewModel::createChallenge
         )
     }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("🎯 挑战模式") })
-        },
-        floatingActionButton = {
-            if (uiState.activeChallenge == null) {
-                FloatingActionButton(onClick = viewModel::showCreateDialog) {
-                    Text("➕")
+    
+    if (showGiveUpDialog) {
+        AlertDialog(
+            onDismissRequest = { showGiveUpDialog = false },
+            containerColor = SurfaceDark,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text(stringResource(R.string.challenge_give_up_title)) },
+            text = { Text(stringResource(R.string.challenge_give_up_message)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.abandonChallenge()
+                        showGiveUpDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedAccent)
+                ) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGiveUpDialog = false }) {
+                    Text(stringResource(R.string.cancel), color = TextSecondary)
                 }
             }
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Active challenge
-            uiState.activeChallenge?.let { challenge ->
-                item {
-                    ActiveChallengeCard(
-                        challenge = challenge,
-                        streakDays = uiState.currentStreakDays,
-                        onComplete = viewModel::completeChallenge,
-                        onAbandon = viewModel::abandonChallenge
-                    )
-                }
-            }
+        )
+    }
 
-            if (uiState.activeChallenge == null) {
-                item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(brush = MainBackgroundGradient)
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    windowInsets = WindowInsets(0.dp),    // 去掉默认边距
+                    title = {
+                        Text(
+                            "开始戒色",
+                            fontWeight = FontWeight.Bold
                         )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = TextPrimary
+                    ),
+                )
+            },
+            floatingActionButton = {
+                if (uiState.activeChallenge == null) {
+                    FloatingActionButton(
+                        onClick = viewModel::showCreateDialog,
+                        containerColor = RoyalPurple,
+                        contentColor = TextPrimary
                     ) {
-                        Column(
+                        Icon(Icons.Rounded.Add, contentDescription = "创建挑战")
+                    }
+                }
+            }
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(bottom = 80.dp)
+            ) {
+                // Active Challenge
+                item {
+                    if (uiState.activeChallenge != null) {
+                        ChallengeBanner(
+                            challenge = uiState.activeChallenge!!,
+                            streakDays = uiState.currentStreakDays
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        OutlinedButton(
+                            onClick = { showGiveUpDialog = true },
                             modifier = Modifier
-                                .padding(32.dp)
-                                .fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = RedAccent
+                            ),
+                            border = androidx.compose.foundation.BorderStroke(1.5.dp, RedAccent.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text("🏁", style = MaterialTheme.typography.displayLarge)
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                "设置一个禁欲挑战目标",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                "比如 7 天、14 天、或者 30 天",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(7, 14, 30, 90).forEach { days ->
-                                    OutlinedButton(onClick = { viewModel.createChallenge(days) }) {
-                                        Text("${days}天")
+                            Text(stringResource(R.string.challenge_give_up), fontWeight = FontWeight.SemiBold)
+                        }
+
+                        if (uiState.currentStreakDays >= (uiState.activeChallenge?.targetDays ?: 999)) {
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = viewModel::completeChallenge,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SuccessGreen
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text("🏆 领取奖励", fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                    } else {
+                        // 创建挑战卡片
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.Transparent
+                            ),
+                            shape = RoundedCornerShape(20.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(
+                                                SurfaceElevated.copy(alpha = 0.8f),
+                                                SurfaceDark.copy(alpha = 0.9f)
+                                            )
+                                        )
+                                    )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        "🚀",
+                                        fontSize = 48.sp
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        stringResource(R.string.challenge_create_title),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        "选择一个挑战目标，开始你的旅程",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextSecondary
+                                    )
+                                    Spacer(Modifier.height(24.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceEvenly
+                                    ) {
+                                        QuickChallengeButton(7, stringResource(R.string.challenge_days), CyberPink) { viewModel.createChallenge(7) }
+                                        QuickChallengeButton(30, stringResource(R.string.challenge_days), RoyalPurple) { viewModel.createChallenge(30) }
+                                        QuickChallengeButton(90, stringResource(R.string.challenge_days), NeonCyan) { viewModel.createChallenge(90) }
+                                    }
+                                    Spacer(Modifier.height(16.dp))
+                                    TextButton(onClick = viewModel::showCreateDialog) {
+                                        Text(
+                                            stringResource(R.string.challenge_create_custom),
+                                            color = AccentGradientStart
+                                        )
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // Past challenges
-            if (uiState.pastChallenges.isNotEmpty()) {
-                item {
-                    Text(
-                        "📜 历史挑战",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-                items(uiState.pastChallenges) { challenge ->
-                    PastChallengeItem(challenge = challenge)
-                }
-            }
+                // Past Challenges
+                if (uiState.pastChallenges.isNotEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.challenge_past),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
 
-            item { Spacer(Modifier.height(16.dp)) }
+                    items(uiState.pastChallenges) { challenge ->
+                        PastChallengeItem(challenge)
+                    }
+                }
+
+                item { Spacer(Modifier.height(16.dp)) }
+            }
         }
     }
 }
 
 @Composable
-private fun ActiveChallengeCard(
-    challenge: com.daolema.app.data.db.entity.Challenge,
-    streakDays: Int,
-    onComplete: () -> Unit,
-    onAbandon: () -> Unit
-) {
-    val progress = (streakDays.toFloat() / challenge.targetDays).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(600),
-        label = "progress"
-    )
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+fun QuickChallengeButton(days: Int, unit: String, accentColor: Color, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = accentColor.copy(alpha = 0.2f),
+            contentColor = accentColor
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("进行中的挑战", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(12.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "Day $streakDays / ${challenge.targetDays}",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                "$days",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(12.dp))
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(8.dp),
+            Text(
+                unit,
+                style = MaterialTheme.typography.labelSmall
             )
-            Spacer(Modifier.height(8.dp))
-            Text("${(progress * 100).toInt()}% 完成",
-                style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (streakDays >= challenge.targetDays) {
-                    Button(onClick = onComplete) { Text("🎉 完成挑战") }
-                }
-                TextButton(
-                    onClick = onAbandon,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) { Text("放弃") }
-            }
         }
     }
 }
@@ -191,7 +282,6 @@ private fun PastChallengeItem(challenge: com.daolema.app.data.db.entity.Challeng
                 Text(
                     "${challenge.targetDays}天挑战",
                     style = MaterialTheme.typography.bodyMedium
-
                 )
                 Text(
                     dateFormat.format(Date(challenge.startTime)),

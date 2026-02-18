@@ -46,6 +46,9 @@ interface RecordDao {
     @Query("SELECT * FROM records ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecent(limit: Int): List<Record>
 
+    @Query("SELECT * FROM records ORDER BY timestamp DESC LIMIT :limit")
+    fun getRecentFlow(limit: Int): Flow<List<Record>>
+
     // Hourly distribution for risk prediction and radar chart
     @Query("""
         SELECT CAST(strftime('%H', datetime(timestamp/1000, 'unixepoch', 'localtime')) AS INTEGER) AS hour, 

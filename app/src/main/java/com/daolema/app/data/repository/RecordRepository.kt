@@ -40,6 +40,8 @@ class RecordRepository @Inject constructor(
 
     suspend fun getRecent(limit: Int = 5): List<Record> = recordDao.getRecent(limit)
 
+    fun getRecentFlow(limit: Int = 5): Flow<List<Record>> = recordDao.getRecentFlow(limit)
+
     suspend fun totalCount(): Int = recordDao.totalCount()
 
     suspend fun countByRange(start: Long, end: Long): Int = recordDao.countByRange(start, end)

@@ -11,11 +11,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.daolema.app.R
+import com.daolema.app.ui.theme.TextPrimary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // Export CSV Launcher
+    val csvLauncher = rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        uri?.let { viewModel.exportCsv(it) }
+    }
+
+    // Export JSON Launcher
+    val jsonLauncher = rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let { viewModel.exportJson(it) }
+    }
 
     // Export success snackbar
     uiState.exportResult?.let { result ->
@@ -28,7 +47,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("⚙️ 设置") })
+            TopAppBar(title = { Text("设置") },
+                windowInsets = WindowInsets(0.dp),    // 去掉默认边距
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = TextPrimary
+                )
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -36,70 +61,43 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Security section
-            item {
-                SettingSectionHeader("🔒 安全")
-            }
-            item {
-                SwitchItem(
-                    icon = Icons.Rounded.Fingerprint,
-                    title = "App 锁",
-                    subtitle = "启用生物识别/PIN 解锁",
-                    checked = uiState.isAppLockEnabled,
-                    onCheckedChange = viewModel::setAppLock
-                )
-            }
-            item {
-                SwitchItem(
-                    icon = Icons.Rounded.VisibilityOff,
-                    title = "隐身模式",
-                    subtitle = "更换应用图标和名称",
-                    checked = uiState.isStealthMode,
-                    onCheckedChange = viewModel::setStealthMode
-                )
-            }
-            item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp)) }
-
             // Appearance section
             item {
-                SettingSectionHeader("🎨 外观")
-            }
-            item {
-                SwitchItem(
-                    icon = Icons.Rounded.Palette,
-                    title = "动态取色",
-                    subtitle = "跟随壁纸颜色",
-                    checked = uiState.isDynamicColor,
-                    onCheckedChange = viewModel::setDynamicColor
-                )
+                SettingSectionHeader(stringResource(R.string.settings_theme_title))
             }
             item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp)) }
 
             // Data section
             item {
-                SettingSectionHeader("📦 数据管理")
+                SettingSectionHeader(stringResource(R.string.settings_export_title))
             }
+            
             item {
                 ClickableItem(
                     icon = Icons.Rounded.FileOpen,
-                    title = "导出 CSV",
-                    subtitle = "将记录导出为表格文件",
-                    onClick = { viewModel.exportCsv() }
+                    title = stringResource(R.string.settings_export_csv),
+                    subtitle = "Excel 可读格式",
+                    onClick = { 
+                        csvLauncher.launch("daolema_export_${System.currentTimeMillis()}.csv")
+                    }
                 )
             }
+
             item {
                 ClickableItem(
                     icon = Icons.Rounded.Code,
-                    title = "导出 JSON",
-                    subtitle = "包含全部数据的备份",
-                    onClick = { viewModel.exportJson() }
+                    title = stringResource(R.string.settings_export_json),
+                    subtitle = "完整数据备份",
+                    onClick = { 
+                        jsonLauncher.launch("daolema_backup_${System.currentTimeMillis()}.json")
+                    }
                 )
             }
             item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp)) }
 
             // About section
             item {
-                SettingSectionHeader("ℹ️ 关于")
+                SettingSectionHeader(stringResource(R.string.settings_about))
             }
             item {
                 ClickableItem(
@@ -113,7 +111,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 ClickableItem(
                     icon = Icons.Rounded.Security,
                     title = "隐私政策",
-                    subtitle = "所有数据离线存储，零网络请求",
+                    subtitle = "本地存储，无网络权限",
                     onClick = {}
                 )
             }
@@ -151,31 +149,6 @@ private fun SettingSectionHeader(title: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
     )
-}
-
-@Composable
-private fun SwitchItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
 }
 
 @Composable

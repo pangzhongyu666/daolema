@@ -1,28 +1,43 @@
 package com.daolema.app.domain.model
 
+import androidx.annotation.StringRes
+import com.daolema.app.R
+
 enum class AchievementDef(
     val id: String,
+    @StringRes val titleResId: Int,
+    @StringRes val descResId: Int,
     val emoji: String,
-    val title: String,
-    val description: String
+    val conditionType: ConditionType,
+    val threshold: Int = 0
 ) {
-    FIRST_RECORD("FIRST_RECORD", "🌱", "初次记录", "添加了第一条记录"),
-    STREAK_3("STREAK_3", "🔥", "三天自律", "连续禁欲达到 3 天"),
-    STREAK_7("STREAK_7", "⚡", "一周大师", "连续禁欲达到 7 天"),
-    STREAK_14("STREAK_14", "💪", "两周斗士", "连续禁欲达到 14 天"),
-    STREAK_30("STREAK_30", "🏆", "钢铁意志", "连续禁欲达到 30 天"),
-    STREAK_90("STREAK_90", "👑", "传奇禁欲", "连续禁欲达到 90 天"),
-    COUNT_10("COUNT_10", "📝", "记录达人", "累计记录 10 次"),
-    COUNT_50("COUNT_50", "📊", "数据控", "累计记录 50 次"),
-    COUNT_100("COUNT_100", "💯", "百次记录", "累计记录 100 次"),
-    GOAL_MET_WEEK("GOAL_MET_WEEK", "✅", "本周达标", "本周次数达到目标"),
-    GOAL_MET_MONTH("GOAL_MET_MONTH", "🎯", "月度自控", "本月次数达到目标"),
-    CHALLENGE_COMPLETE("CHALLENGE_COMPLETE", "🎖️", "挑战完成", "完成一次 Focus Challenge"),
-    MOOD_LOGGER("MOOD_LOGGER", "😊", "心情记录者", "连续 7 次记录含心情"),
-    EARLY_BIRD("EARLY_BIRD", "🌅", "早起之人", "5 次以上记录在 6:00-9:00"),
-    NIGHT_OWL("NIGHT_OWL", "🦉", "夜猫子", "10 次以上记录在 23:00-2:00"),
-    NOTE_TAKER("NOTE_TAKER", "📖", "日记达人", "累计写备注超过 500 字"),
-    RELAPSE_WARRIOR("RELAPSE_WARRIOR", "💫", "浴火重生", "中断后重新开始并超越上次记录");
+    // Existing (Reframed as "Rest" / Abstinence time)
+    BEGINNER("beginner", R.string.ach_beginner_title, R.string.ach_beginner_desc, "🌱", ConditionType.STREAK_DAYS, 3),
+    INTERMEDIATE("intermediate", R.string.ach_intermediate_title, R.string.ach_intermediate_desc, "🔥", ConditionType.STREAK_DAYS, 7),
+    ADVANCED("advanced", R.string.ach_advanced_title, R.string.ach_advanced_desc, "⚡", ConditionType.STREAK_DAYS, 21),
+    MASTER("master", R.string.ach_master_title, R.string.ach_master_desc, "💪", ConditionType.STREAK_DAYS, 90),
+    LEGEND("legend", R.string.ach_legend_title, R.string.ach_legend_desc, "👑", ConditionType.STREAK_DAYS, 365),
+
+    // Activity Milestones
+    COUNT_10("count_10", R.string.ach_count_10_title, R.string.ach_count_10_desc, "📝", ConditionType.TOTAL_COUNT, 10),
+    COUNT_50("count_50", R.string.ach_count_50_title, R.string.ach_count_50_desc, "📊", ConditionType.TOTAL_COUNT, 50),
+    COUNT_100("count_100", R.string.ach_count_100_title, R.string.ach_count_100_desc, "💯", ConditionType.TOTAL_COUNT, 100),
+
+    // New "Activity" Achievements
+    NIGHT_OWL("night_owl", R.string.ach_night_owl_title, R.string.ach_night_owl_desc, "🦉", ConditionType.TIME_WINDOW, 0), // 0-4
+    MORNING_GLORY("morning_glory", R.string.ach_morning_glory_title, R.string.ach_morning_glory_desc, "🌅", ConditionType.TIME_WINDOW, 5), // 5-9
+    SPEEDRUNNER("speedrunner", R.string.ach_speedrunner_title, R.string.ach_speedrunner_desc, "⚡", ConditionType.DURATION_UNDER, 5),
+    MARATHON("marathon", R.string.ach_marathon_title, R.string.ach_marathon_desc, "🐢", ConditionType.DURATION_OVER, 30),
+    DAILY_DRIVER("daily_driver", R.string.ach_daily_driver_title, R.string.ach_daily_driver_desc, "📅", ConditionType.ACTIVITY_STREAK, 3);
+
+    enum class ConditionType {
+        STREAK_DAYS, // Abstinence streak
+        TOTAL_COUNT, // Total records
+        TIME_WINDOW, // Active at specific hour range (start hour)
+        DURATION_UNDER, // Duration < X minutes
+        DURATION_OVER, // Duration > X minutes
+        ACTIVITY_STREAK // Consecutive days with activity
+    }
 
     companion object {
         fun fromId(id: String): AchievementDef? = entries.find { it.id == id }

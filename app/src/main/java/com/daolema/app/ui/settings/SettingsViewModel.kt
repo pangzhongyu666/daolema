@@ -15,17 +15,14 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val prefs: AppPreferences,
-    private val exportDataUseCase: ExportDataUseCase
+    private val exportDataUseCase: ExportDataUseCase,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context
 ) : ViewModel() {
 
     data class UiState(
-        val isAppLockEnabled: Boolean = false,
-        val isStealthMode: Boolean = false,
         val isDynamicColor: Boolean = true,
         val darkMode: String = "system",
         val isDailySummaryEnabled: Boolean = true,
-        val isGoalWarningEnabled: Boolean = true,
-        val isRiskAlertEnabled: Boolean = true,
         val exportResult: String? = null
     )
 
@@ -35,29 +32,17 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             combine(
-                prefs.isAppLockEnabled,
-                prefs.isStealthMode,
                 prefs.isDynamicColor,
                 prefs.darkMode,
                 prefs.isDailySummaryEnabled
-            ) { appLock, stealth, dynamic, dark, daily ->
-                _uiState.value.copy(
-                    isAppLockEnabled = appLock,
-                    isStealthMode = stealth,
+            ) { dynamic, dark, daily ->
+                UiState(
                     isDynamicColor = dynamic,
                     darkMode = dark,
                     isDailySummaryEnabled = daily
                 )
             }.collect { state -> _uiState.value = state }
         }
-    }
-
-    fun setAppLock(enabled: Boolean) {
-        viewModelScope.launch { prefs.update(AppPreferences.IS_APP_LOCK_ENABLED, enabled) }
-    }
-
-    fun setStealthMode(enabled: Boolean) {
-        viewModelScope.launch { prefs.update(AppPreferences.IS_STEALTH_MODE, enabled) }
     }
 
     fun setDynamicColor(enabled: Boolean) {
@@ -68,22 +53,34 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { prefs.update(AppPreferences.IS_DARK_MODE, mode) }
     }
 
-    fun exportCsv(): String {
-        var result = ""
+    fun exportCsv(uri: Uri) {
         viewModelScope.launch {
-            result = exportDataUseCase.exportCsv()
-            _uiState.update { it.copy(exportResult = "CSV 导出成功 (${result.lines().size - 1} 条记录)") }
+            try {
+                val csvData = exportDataUseCase.exportCsv()
+                writeUri(uri, csvData)
+                _uiState.update { it.copy(exportResult = "CSV 导出成功") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(exportResult = "导出失败: ${e.message}") }
+            }
         }
-        return result
     }
 
-    fun exportJson(): String {
-        var result = ""
+    fun exportJson(uri: Uri) {
         viewModelScope.launch {
-            result = exportDataUseCase.exportJson()
-            _uiState.update { it.copy(exportResult = "JSON 导出成功") }
+            try {
+                val jsonData = exportDataUseCase.exportJson()
+                writeUri(uri, jsonData)
+                _uiState.update { it.copy(exportResult = "JSON 导出成功") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(exportResult = "导出失败: ${e.message}") }
+            }
         }
-        return result
+    }
+
+    private fun writeUri(uri: Uri, data: String) {
+        context.contentResolver.openOutputStream(uri)?.use { output ->
+            output.write(data.toByteArray())
+        }
     }
 
     fun clearExportResult() = _uiState.update { it.copy(exportResult = null) }

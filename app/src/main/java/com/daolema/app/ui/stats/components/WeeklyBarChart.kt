@@ -22,7 +22,10 @@ fun WeeklyBarChart(data: List<Pair<String, Int>>, modifier: Modifier = Modifier)
     ) {
         if (data.isEmpty()) return@Canvas
         val maxCount = data.maxOf { it.second }.coerceAtLeast(1)
-        val barWidth = size.width / (data.size * 2f)
+        val maxBarWidth = 60.dp.toPx()
+        val totalAvailableWidth = size.width
+        val calculatedBarWidth = totalAvailableWidth / (data.size * 2f)
+        val barWidth = calculatedBarWidth.coerceAtMost(maxBarWidth)
         val bottomPadding = 30f
 
         data.forEachIndexed { index, (label, count) ->

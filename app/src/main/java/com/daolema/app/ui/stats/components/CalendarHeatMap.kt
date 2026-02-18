@@ -51,8 +51,9 @@ fun CalendarHeatMap(
                 20f,
                 android.graphics.Paint().apply {
                     textAlign = android.graphics.Paint.Align.CENTER
-                    textSize = 22f
-                    color = android.graphics.Color.GRAY
+                    textSize = 30f // Increased size for visibility
+                    color = android.graphics.Color.WHITE // Better contrast
+                    isFakeBoldText = true
                 }
             )
         }

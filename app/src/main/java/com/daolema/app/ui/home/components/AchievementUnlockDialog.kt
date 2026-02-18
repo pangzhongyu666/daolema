@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import com.daolema.app.domain.model.AchievementDef
 import com.daolema.app.ui.theme.*
@@ -63,7 +64,7 @@ fun AchievementUnlockDialog(
                     color = SurfaceDark,
                     shape = RoundedCornerShape(24.dp)
                 )
-                .border(2.dp, GoldAccent.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+                .border(2.dp, LimeAccent.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
                 .padding(32.dp)
         ) {
             // Rotating rays background
@@ -74,7 +75,7 @@ fun AchievementUnlockDialog(
                         withTransform({ rotate(360f / rayCount * i) }) {
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(GoldAccent.copy(alpha = 0.1f), Color.Transparent)
+                                    colors = listOf(LimeAccent.copy(alpha = 0.1f), Color.Transparent)
                                 ),
                                 topLeft = androidx.compose.ui.geometry.Offset(-20f, -150f),
                                 size = androidx.compose.ui.geometry.Size(40f, 150f)
@@ -90,7 +91,7 @@ fun AchievementUnlockDialog(
                 Text(
                     "ACHIEVEMENT UNLOCKED!",
                     style = MaterialTheme.typography.labelMedium,
-                    color = GoldAccent,
+                    color = LimeAccent,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
                 )
@@ -103,7 +104,7 @@ fun AchievementUnlockDialog(
                         .size(100.dp)
                         .background(
                             brush = Brush.radialGradient(
-                                colors = listOf(GoldLight, GoldDark)
+                                colors = listOf(LimeLight, LimeAccent)
                             ),
                             shape = CircleShape
                         )
@@ -117,7 +118,7 @@ fun AchievementUnlockDialog(
                 Spacer(Modifier.height(24.dp))
                 
                 Text(
-                    achievement.title,
+                    stringResource(achievement.titleResId),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
@@ -126,7 +127,7 @@ fun AchievementUnlockDialog(
                 Spacer(Modifier.height(8.dp))
                 
                 Text(
-                    achievement.description,
+                    stringResource(achievement.descResId),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -137,7 +138,7 @@ fun AchievementUnlockDialog(
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = GoldAccent,
+                        containerColor = LimeAccent,
                         contentColor = NightBlack
                     ),
                     modifier = Modifier.fillMaxWidth()

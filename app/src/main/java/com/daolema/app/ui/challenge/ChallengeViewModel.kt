@@ -87,8 +87,25 @@ class ChallengeViewModel @Inject constructor(
 
     private fun loadStreak() {
         viewModelScope.launch {
-            val days = recordRepo.getCurrentStreakDays()
-            _uiState.update { it.copy(currentStreakDays = days) }
+            // Observe proper streak flow to detect resets
+            recordRepo.getRecentFlow(1).collect {
+                // Trigger reload of streak days
+                val days = recordRepo.getCurrentStreakDays()
+                _uiState.update { it.copy(currentStreakDays = days) }
+
+                // Check for failure
+                val activeChallenge = _uiState.value.activeChallenge
+                if (activeChallenge != null && days == 0) {
+                    // Streak reset! Check if challenge started before this reset.
+                    // If challenge startTime is significantly before now, and we are at 0, we failed.
+                    // (Allow a grace period of few seconds if just created? No, create sets startTime to now.)
+                    // If record timestamp > challenge.startTime, and streak is 0, it means we lapsed.
+                    val latestRecord = recordRepo.getLatest()
+                    if (latestRecord != null && latestRecord.timestamp > activeChallenge.startTime) {
+                         abandonChallenge() // Or mark as failed explicitly
+                    }
+                }
+            }
         }
     }
 }

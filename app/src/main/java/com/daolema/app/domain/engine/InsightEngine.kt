@@ -19,8 +19,8 @@ object InsightEngine {
         val peakHour = hourDist.maxByOrNull { it.value.size }
         if (peakHour != null) {
             insights += Insight(
-                "🕐", "最活跃时段",
-                "${peakHour.key}:00–${peakHour.key + 1}:00，占总次数 ${percent(peakHour.value.size, records.size)}%",
+                "🕐", "活跃时段",
+                "${peakHour.key}:00–${peakHour.key + 1}:00，占比 ${percent(peakHour.value.size, records.size)}%",
                 InsightLevel.INFO
             )
         }
@@ -32,8 +32,8 @@ object InsightEngine {
             val ratio = (weekendCount / 2f) / (weekdayCount / 5f)
             val level = if (ratio > 2f) InsightLevel.WARNING else InsightLevel.INFO
             insights += Insight(
-                "📅", "周末是工作日的 ${fmt1(ratio)} 倍",
-                "周末每天平均 ${fmt1(weekendCount / 2f)} 次 vs 工作日 ${fmt1(weekdayCount / 5f)} 次",
+                "📅", "周末效应",
+                "周末日均 ${fmt1(weekendCount / 2f)} 次 vs 平日 ${fmt1(weekdayCount / 5f)} 次",
                 level
             )
         }
@@ -50,8 +50,8 @@ object InsightEngine {
                 else -> InsightLevel.INFO
             }
             insights += Insight(
-                emoji, "本月趋势",
-                "相比上月${if (trend < 0) "减少" else "增加"} ${fmt0(abs(trend))}%",
+                emoji, "月度趋势",
+                "较上月${if (trend < 0) "下降" else "上升"} ${fmt0(abs(trend))}%",
                 level
             )
         }
@@ -65,7 +65,7 @@ object InsightEngine {
                 if (mean > 0) {
                     val stdDev = sqrt(intervals.map { (it - mean).pow(2) }.average()).toFloat()
                     val score = (100 - (stdDev / mean * 100).coerceAtMost(100f)).toInt().coerceAtLeast(0)
-                    insights += Insight("📐", "行为稳定性评分", "$score / 100", InsightLevel.INFO)
+                    insights += Insight("📐", "规律性评分", "$score / 100", InsightLevel.INFO)
                 }
             }
         }
@@ -75,19 +75,19 @@ object InsightEngine {
         if (moodRecords.size >= 5) {
             val avgMood = moodRecords.map { it.mood!! }.average()
             val level = if (avgMood >= 3.5) InsightLevel.POSITIVE else InsightLevel.WARNING
-            insights += Insight("😊", "平均心情评分", "${fmt1(avgMood.toFloat())} / 5.0", level)
+            insights += Insight("😊", "平均情绪", "${fmt1(avgMood.toFloat())} / 5.0", level)
         }
 
         // 6. Total records milestone
         val total = records.size
         val milestone = when {
-            total >= 100 -> "💯 已达成百次记录里程碑！"
-            total >= 50 -> "📊 已积累 ${total} 条数据，继续加油！"
+            total >= 100 -> "💯 已达成百次成就！"
+            total >= 50 -> "📊 已记录 ${total} 次，继续保持！"
             total >= 10 -> "📝 累计记录 ${total} 次"
             else -> null
         }
         if (milestone != null) {
-            insights += Insight("🏅", "记录里程碑", milestone, InsightLevel.POSITIVE)
+            insights += Insight("🏅", "里程碑", milestone, InsightLevel.POSITIVE)
         }
 
         return insights
