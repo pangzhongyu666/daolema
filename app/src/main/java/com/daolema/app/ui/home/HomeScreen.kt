@@ -1,46 +1,67 @@
 package com.daolema.app.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import com.daolema.app.R
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
-import com.daolema.app.ui.home.components.AchievementUnlockDialog
-import com.daolema.app.ui.home.components.ChallengeBanner
-import com.daolema.app.ui.home.components.ConfettiAnimation
-import com.daolema.app.ui.home.components.RecentRecordItem
-import com.daolema.app.ui.home.components.RecordDetailSheet
-import com.daolema.app.ui.home.components.RelapseRecoveryDialog
-import com.daolema.app.ui.home.components.RiskBanner
-import com.daolema.app.ui.home.components.StatChipRow
-import com.daolema.app.ui.home.components.StreakTimerCard
-import com.daolema.app.ui.theme.MainBackgroundGradient
-import com.daolema.app.ui.theme.TextPrimary
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.daolema.app.R
+import com.daolema.app.ui.home.components.*
+import com.daolema.app.ui.theme.*
 import kotlinx.coroutines.delay
 
+// ─── Design tokens ───────────────────────────────────────────────────────────
+private val BgDeep          = Color(0xFF080C14)
+private val CardBg          = Color(0xFF111827)
+private val PillBg          = Color(0xFF141D2E)
+private val AccentBlue      = Color(0xFF4F8EF7)
+private val AccentPurple    = Color(0xFF7C3AED)
+private val GreenAlive      = Color(0xFF34D399)
+private val AmberWarm       = Color(0xFFFBBF24)
+private val RedRisk         = Color(0xFFF87171)
+private val TextPrimary     = Color(0xFFEEF2FF)
+private val TextMuted       = Color(0xFF6B7A99)
+private val TextDim         = Color(0xFF3A4459)
+private val BorderDefault   = Color.White.copy(alpha = 0.055f)
+private val BorderAccent    = AccentBlue.copy(alpha = 0.20f)
+
+private val AmbientGradient = Brush.radialGradient(
+    0f to Color(0xFF0D1A35),
+    0.55f to BgDeep,
+    radius = 1800f
+)
+private val PrimaryGradient = Brush.linearGradient(
+    listOf(AccentBlue, Color(0xFF3B72E0))
+)
+
+// ─── HomeScreen ──────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     var showConfetti by remember { mutableStateOf(false) }
 
-    // Trigger confetti when achievements are unlocked
     LaunchedEffect(uiState.newAchievements) {
         if (uiState.newAchievements.isNotEmpty()) {
             showConfetti = true
@@ -49,28 +70,20 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         }
     }
 
-    // Achievement unlock dialog
     if (uiState.newAchievements.isNotEmpty()) {
         AchievementUnlockDialog(
             achievement = uiState.newAchievements.first(),
             onDismiss = viewModel::dismissAchievement
         )
     }
-
-    // Relapse recovery dialog
-    uiState.relapseMessage?.let { message ->
-        RelapseRecoveryDialog(
-            message = message,
-            onDismiss = viewModel::dismissRelapse
-        )
+    uiState.relapseMessage?.let { msg ->
+        RelapseRecoveryDialog(message = msg, onDismiss = viewModel::dismissRelapse)
     }
-
-    // Detail record sheet
     if (uiState.showDetailSheet) {
         RecordDetailSheet(
             onDismiss = viewModel::hideDetailSheet,
-            onConfirm = { timestamp, duration, mood, note, tags ->
-                viewModel.recordWithDetails(timestamp, duration, mood, note, tags)
+            onConfirm = { ts, dur, mood, note, tags ->
+                viewModel.recordWithDetails(ts, dur, mood, note, tags)
             }
         )
     }
@@ -78,133 +91,53 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(brush = MainBackgroundGradient)
+            .background(brush = AmbientGradient)
     ) {
         Scaffold(
             containerColor = Color.Transparent,
-            // Remove default TopBar padding/inset handling if custom needed, but usually Scaffold handles it.
-            // User said "TopBar too wide" (maybe too tall?). Let's use a smaller, cleaner header or just custom Row.
-            topBar = {
-                TopAppBar(title = { Text(stringResource(R.string.app_name)) },
-                    windowInsets = WindowInsets(0.dp),    // 去掉默认边距
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = TextPrimary
-                    )
-                )
-            }
+            topBar = { HomeTopBar() }
         ) { padding ->
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 80.dp) // Space for FAB/Nav
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 88.dp)
             ) {
-                // Streak Timer (redesigned)
-                item {
-                    StreakTimerCard(streak = uiState.streak)
-                }
+                // Streak timer
+                item { StreakTimerCard(streak = uiState.streak) }
 
-                // Stats chips
-                item {
-                    StatChipRow(
-                        todayCount = uiState.todayCount,
-                        weekCount = uiState.weekCount,
-                        monthCount = uiState.monthCount
-                    )
-                }
-
-                // Risk banner
+                // Risk banner (conditional)
                 uiState.risk?.let { risk ->
                     if (risk.isCurrentHourRisky) {
-                        item {
-                            RiskBanner(risk = risk)
-                        }
+                        item { RiskBanner(risk = risk) }
                     }
                 }
 
-                // Challenge banner
-                uiState.activeChallenge?.let { challenge ->
+                // Challenge banner (conditional)
+                uiState.activeChallenge?.let { ch ->
                     item {
                         ChallengeBanner(
-                            challenge = challenge,
+                            challenge = ch,
                             streakDays = uiState.streak.currentDays
                         )
                     }
                 }
 
-                // Action buttons
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // 主按钮 - 渐变背景
-                        Button(
-                            onClick = viewModel::quickRecord,
-                            modifier = Modifier.weight(1f).height(58.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(
-                                defaultElevation = 8.dp,
-                                pressedElevation = 4.dp
-                            ),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            Icon(Icons.Rounded.FlashOn, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.home_quick_record),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                            )
-                        }
-                        // 次按钮 - 更明显的边框
-                        OutlinedButton(
-                            onClick = viewModel::showDetailSheet,
-                            modifier = Modifier.weight(1f).height(58.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.primary
-                            ),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.5.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                            ),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.home_details),
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
+                // CTA buttons
+                item { ActionButtonRow(onQuick = viewModel::quickRecord, onDetail = viewModel::showDetailSheet) }
 
-                // Recent records header
+                // Recent records header + items
                 if (uiState.recentRecords.isNotEmpty()) {
-                    item {
-                        Text(
-                            "最近导管记录",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
-
-                    items(uiState.recentRecords) { record ->
+                    item { SectionHeader(title = "最近导管记录") }
+                    items(uiState.recentRecords.take(3)) { record ->
                         RecentRecordItem(record = record)
                     }
                 }
             }
         }
 
-        // Confetti Overlay
+        // Confetti overlay
         AnimatedVisibility(
             visible = showConfetti,
             enter = fadeIn(),
@@ -214,4 +147,108 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             ConfettiAnimation()
         }
     }
+}
+
+// ─── TopBar ──────────────────────────────────────────────────────────────────
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeTopBar() {
+    TopAppBar(
+        title = {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    letterSpacing = (-0.02).sp
+                ),
+                color = TextPrimary
+            )
+        },
+        windowInsets = WindowInsets(0.dp),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+    )
+}
+
+// ─── Action buttons ───────────────────────────────────────────────────────────
+@Composable
+private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Primary – gradient fill
+        Button(
+            onClick = onQuick,
+            modifier = Modifier
+                .weight(1f)
+                .height(58.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = Color.White
+            ),
+            contentPadding = PaddingValues(0.dp),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(brush = PrimaryGradient, shape = RoundedCornerShape(18.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.home_quick_record),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+
+        // Secondary – outlined
+        OutlinedButton(
+            onClick = onDetail,
+            modifier = Modifier
+                .weight(1f)
+                .height(58.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = AccentBlue.copy(alpha = 0.07f),
+                contentColor = AccentBlue
+            ),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, AccentBlue.copy(0.35f))
+        ) {
+            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.home_details),
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+        }
+    }
+}
+
+// ─── Section header ───────────────────────────────────────────────────────────
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.1.sp
+        ),
+        color = TextMuted,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+    )
 }

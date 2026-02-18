@@ -1,136 +1,235 @@
 package com.daolema.app.ui.home.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daolema.app.R
 import com.daolema.app.data.db.entity.Challenge
-import com.daolema.app.ui.theme.*
 
+// ─── Tokens ───────────────────────────────────────────────────────────────────
+private val CardBg      = Color(0xFF131A26)
+private val AccentBlue  = Color(0xFF4F8EF7)
+private val GreenDone   = Color(0xFF34D399)
+private val TextPrimary = Color(0xFFE8EDF8)
+private val TextMuted   = Color(0xFF5C6B85)
+private val TextDim     = Color(0xFF2E3A4E)
+private val BorderColor = Color.White.copy(alpha = 0.07f)
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+private data class Milestone(val day: Int)
+private fun milestonesFor(target: Int): List<Milestone> = when {
+    target <= 14 -> listOf(7, target)
+    target <= 30 -> listOf(7, 14, 21, target)
+    target <= 60 -> listOf(7, 30, target / 2, target).distinct()
+    else         -> listOf(7, 30, 60, target)
+}.map { Milestone(it) }
+
+// ─── Component ────────────────────────────────────────────────────────────────
 @Composable
 fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
-    val progress = (streakDays.toFloat() / challenge.targetDays).coerceIn(0f, 1f)
+    val progress   = (streakDays.toFloat() / challenge.targetDays).coerceIn(0f, 1f)
+    val isComplete = progress >= 1f
+    val daysLeft   = (challenge.targetDays - streakDays).coerceAtLeast(0)
+    val milestones = milestonesFor(challenge.targetDays)
+    val accent     = if (isComplete) GreenDone else AccentBlue
+
     val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(800),
-        label = "progress"
+        targetValue   = progress,
+        animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+        label         = "progress"
     )
 
-    Card(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(CardBg)
+            .border(1.dp, BorderColor, RoundedCornerShape(18.dp))
     ) {
+        // Top accent stripe — solid, no gradient
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            RoyalPurple.copy(alpha = 0.9f),
-                            ElectricBlue.copy(alpha = 0.7f),
-                            NeonCyan.copy(alpha = 0.5f)
-                        )
-                    )
-                )
-        ) {
-            // 内层半透明遮罩
-            Column(
-                modifier = Modifier
-                    .background(SurfaceDark.copy(alpha = 0.3f))
-                    .padding(20.dp)
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(accent)
+        )
+
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+
+            // ── Header ────────────────────────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
+                Column(modifier = Modifier.weight(1f)) {
+                    // Status label — plain dot + text
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(bottom = 7.dp)
+                    ) {
+                        Box(Modifier.size(5.dp).background(accent, CircleShape))
                         Text(
-                            stringResource(R.string.challenge_active),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                letterSpacing = 2.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = NeonCyan
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            stringResource(R.string.challenge_target_days, challenge.targetDays),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold
+                            text = if (isComplete) "已完成" else stringResource(R.string.challenge_active),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.1.sp,
+                            color = accent
                         )
                     }
-                    // 百分比显示 - 渐变文字
                     Text(
-                        "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Black,
-                            brush = Brush.linearGradient(
-                                colors = listOf(NeonCyan, CyberPink)
-                            )
+                        text = stringResource(R.string.challenge_target_days, challenge.targetDays),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                        letterSpacing = (-0.01).sp
+                    )
+                }
+
+                // Percent — monospace, solid color only
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${(progress * 100).toInt()}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 38.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (isComplete) GreenDone else TextPrimary,
+                            lineHeight = 38.sp
                         )
-                    )
-                }
-                
-                Spacer(Modifier.height(20.dp))
-
-                // Custom Progress Bar - 现代渐变进度条
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(NightBlack.copy(alpha = 0.5f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(animatedProgress)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(CyberPink, NeonCyan, ElectricBlue)
-                                )
-                            )
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                        Text(
+                            text = "%",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 16.sp,
+                            color = TextMuted
+                        )
+                    }
                     Text(
-                        stringResource(R.string.challenge_day_n, streakDays),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        stringResource(R.string.challenge_days_left, challenge.targetDays - streakDays),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
-                        fontWeight = FontWeight.Medium
+                        text = "完成度",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.05.sp,
+                        color = TextDim
                     )
                 }
             }
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Milestone chips ───────────────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                milestones.forEach { ms ->
+                    val done   = streakDays >= ms.day
+                    val active = !done && milestones.firstOrNull { streakDays < it.day } == ms
+                    val bg      = when { done -> GreenDone.copy(.10f); active -> AccentBlue.copy(.10f); else -> Color.White.copy(.03f) }
+                    val bdr     = when { done -> GreenDone.copy(.22f); active -> AccentBlue.copy(.22f); else -> BorderColor }
+                    val txtColor = when { done -> GreenDone; active -> AccentBlue; else -> TextDim }
+                    val label   = when { done -> "✓ ${ms.day}天"; active -> "▶ ${ms.day}天"; else -> "${ms.day}天" }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(26.dp)
+                            .background(bg, RoundedCornerShape(7.dp))
+                            .border(1.dp, bdr, RoundedCornerShape(7.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = txtColor)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Progress bar ──────────────────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("进度", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.sp, color = TextDim)
+                Text(
+                    "$streakDays / ${challenge.targetDays} 天",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    color = TextMuted
+                )
+            }
+
+            Spacer(Modifier.height(7.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Color.White.copy(.07f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animatedProgress)
+                        .fillMaxHeight()
+                        .background(accent)          // solid color, no gradient
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Footer stats ──────────────────────────────────────────────
+            HorizontalDivider(color = BorderColor)
+            Spacer(Modifier.height(13.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                FooterStat("$streakDays", "已完成", if (isComplete) GreenDone else TextPrimary)
+                Box(Modifier.width(1.dp).height(28.dp).background(BorderColor))
+                FooterStat("$daysLeft", "剩余天", if (daysLeft == 0) GreenDone else TextPrimary)
+                Box(Modifier.width(1.dp).height(28.dp).background(BorderColor))
+                FooterStat("${challenge.targetDays}", "目标天", TextPrimary)
+            }
         }
+    }
+}
+
+@Composable
+private fun FooterStat(value: String, label: String, valueColor: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            color = valueColor
+        )
+        Text(
+            text = label.uppercase(),
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.08.sp,
+            color = TextDim
+        )
     }
 }
