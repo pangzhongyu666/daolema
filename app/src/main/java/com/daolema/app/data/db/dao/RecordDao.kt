@@ -99,4 +99,7 @@ interface RecordDao {
     // Average mood
     @Query("SELECT AVG(mood) FROM records WHERE mood IS NOT NULL")
     suspend fun avgMood(): Float?
+
+    @Query("DELETE FROM records")
+    suspend fun deleteAll()
 }

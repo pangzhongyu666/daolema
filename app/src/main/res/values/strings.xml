@@ -34,7 +34,7 @@
 
     <!-- Challenge — screen & banner -->
     <string name="challenge_screen_title">开始戒色</string>
-    <string name="challenge_active">进行中</string>
+    <string name="challenge_active">戒色挑战进行中</string>
     <string name="challenge_target">目标</string>
     <string name="challenge_days">天</string>
     <string name="challenge_target_days">目标 %d 天</string>

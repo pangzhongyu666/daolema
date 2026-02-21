@@ -16,31 +16,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.daolema.app.domain.model.AchievementDef
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun AchievementWall(allDefs: List<AchievementDef>, unlockedIds: Set<String>) {
+    val colors = appColors()
     var selectedAchievement by remember { mutableStateOf<AchievementDef?>(null) }
 
     if (selectedAchievement != null) {
         AlertDialog(
             onDismissRequest = { selectedAchievement = null },
-            containerColor = AppColors.BgSecondary,
-            titleContentColor = AppColors.TextPrimary,
-            textContentColor = AppColors.TextSecondary,
+            containerColor = colors.bgSecondary,
+            titleContentColor = colors.textPrimary,
+            textContentColor = colors.textSecondary,
             icon = {
                 Icon(
                     imageVector = if (selectedAchievement!!.id in unlockedIds) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
-                    tint = if (selectedAchievement!!.id in unlockedIds) AppColors.Warning else AppColors.TextMuted
+                    tint = if (selectedAchievement!!.id in unlockedIds) colors.warning else colors.textMuted
                 )
             },
             title = { Text(stringResource(selectedAchievement!!.titleResId)) },
             text = { Text(stringResource(selectedAchievement!!.descResId), textAlign = TextAlign.Center) },
             confirmButton = {
                 TextButton(onClick = { selectedAchievement = null }) {
-                    Text(stringResource(com.daolema.app.R.string.confirm), color = AppColors.AccentPrimary)
+                    Text(stringResource(com.daolema.app.R.string.confirm), color = colors.accentPrimary)
                 }
             }
         )
@@ -68,13 +69,14 @@ fun AchievementWall(allDefs: List<AchievementDef>, unlockedIds: Set<String>) {
 
 @Composable
 private fun AchievementItem(def: AchievementDef, isUnlocked: Boolean, onClick: () -> Unit) {
+    val colors = appColors()
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = if (isUnlocked)
-                AppColors.Warning.copy(alpha = 0.15f)
+                colors.warning.copy(alpha = 0.15f)
             else
-                AppColors.BgTertiary.copy(alpha = 0.5f)
+                colors.bgTertiary.copy(alpha = 0.5f)
         )
     ) {
         Column(
@@ -87,7 +89,7 @@ private fun AchievementItem(def: AchievementDef, isUnlocked: Boolean, onClick: (
                 imageVector = if (isUnlocked) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
-                tint = if (isUnlocked) AppColors.Warning else AppColors.TextMuted
+                tint = if (isUnlocked) colors.warning else colors.textMuted
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -95,9 +97,9 @@ private fun AchievementItem(def: AchievementDef, isUnlocked: Boolean, onClick: (
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 color = if (isUnlocked)
-                    AppColors.TextPrimary
+                    colors.textPrimary
                 else
-                    AppColors.TextMuted,
+                    colors.textMuted,
                 maxLines = 2,
                 minLines = 2
             )

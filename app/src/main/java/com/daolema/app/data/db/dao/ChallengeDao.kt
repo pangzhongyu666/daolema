@@ -23,4 +23,7 @@ interface ChallengeDao {
 
     @Query("SELECT * FROM challenges ORDER BY startTime DESC")
     suspend fun getAll(): List<Challenge>
+
+    @Query("DELETE FROM challenges")
+    suspend fun deleteAll()
 }

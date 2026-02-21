@@ -13,7 +13,7 @@ import com.daolema.app.R
 import com.daolema.app.data.db.entity.Achievement
 import com.daolema.app.domain.model.AchievementDef
 import com.daolema.app.domain.model.Insight
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun InsightsTab(
@@ -22,6 +22,7 @@ fun InsightsTab(
     allAchievementDefs: List<AchievementDef>,
     unlockedAchievementIds: Set<String>
 ) {
+    val colors = appColors()
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -44,13 +45,13 @@ fun InsightsTab(
                 imageVector = Icons.Rounded.EmojiEvents,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = AppColors.Warning
+                tint = colors.warning
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 "成就墙",
                 style = MaterialTheme.typography.titleMedium,
-                color = AppColors.TextPrimary
+                color = colors.textPrimary
             )
         }
 

@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun AppCard(
@@ -30,10 +30,11 @@ fun AppCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = appColors()
     val cardModifier = modifier
         .clip(RoundedCornerShape(18.dp))
-        .background(AppColors.BgSecondary)
-        .border(1.dp, AppColors.BorderDefault, RoundedCornerShape(18.dp))
+        .background(colors.bgSecondary)
+        .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp))
         .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
 
     Column(
@@ -49,10 +50,11 @@ fun AppPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val colors = appColors()
     val bgModifier = if (enabled) {
-        Modifier.background(brush = AppColors.PrimaryGradient, shape = RoundedCornerShape(18.dp))
+        Modifier.background(brush = colors.primaryGradient, shape = RoundedCornerShape(18.dp))
     } else {
-        Modifier.background(AppColors.TextDisabled, shape = RoundedCornerShape(18.dp))
+        Modifier.background(colors.textDisabled, shape = RoundedCornerShape(18.dp))
     }
 
     Box(
@@ -79,12 +81,13 @@ fun AppSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = appColors()
     Box(
         modifier = modifier
             .height(56.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(AppColors.AccentPrimary.copy(alpha = 0.07f))
-            .border(1.5.dp, AppColors.AccentPrimary.copy(0.35f), RoundedCornerShape(18.dp))
+            .background(colors.accentPrimary.copy(alpha = 0.07f))
+            .border(1.5.dp, colors.accentPrimary.copy(0.35f), RoundedCornerShape(18.dp))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -93,14 +96,14 @@ fun AppSecondaryButton(
             horizontalArrangement = Arrangement.Center
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = AppColors.AccentPrimary)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.accentPrimary)
                 Spacer(Modifier.width(6.dp))
             }
             Text(
                 text = text,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = AppColors.AccentPrimary
+                color = colors.accentPrimary
             )
         }
     }
@@ -112,12 +115,13 @@ fun AppDangerButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = appColors()
     Box(
         modifier = modifier
             .height(50.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.Danger.copy(alpha = 0.08f))
-            .border(1.dp, AppColors.Danger.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
+            .background(colors.danger.copy(alpha = 0.08f))
+            .border(1.dp, colors.danger.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -125,7 +129,7 @@ fun AppDangerButton(
             text = text,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.5.sp,
-            color = AppColors.Danger
+            color = colors.danger
         )
     }
 }
@@ -136,13 +140,14 @@ fun MoodIndicator(
     size: Dp = 24.dp,
     showLabel: Boolean = false
 ) {
+    val colors = appColors()
     val (color, icon) = when (mood) {
-        1 -> AppColors.MoodVeryBad to Icons.Rounded.SentimentVeryDissatisfied
-        2 -> AppColors.MoodBad to Icons.Rounded.SentimentDissatisfied
-        3 -> AppColors.MoodNeutral to Icons.Rounded.SentimentNeutral
-        4 -> AppColors.MoodGood to Icons.Rounded.SentimentSatisfied
-        5 -> AppColors.MoodVeryGood to Icons.Rounded.SentimentVerySatisfied
-        else -> AppColors.MoodNeutral to Icons.Rounded.SentimentNeutral
+        1 -> colors.moodVeryBad to Icons.Rounded.SentimentVeryDissatisfied
+        2 -> colors.moodBad to Icons.Rounded.SentimentDissatisfied
+        3 -> colors.moodNeutral to Icons.Rounded.SentimentNeutral
+        4 -> colors.moodGood to Icons.Rounded.SentimentSatisfied
+        5 -> colors.moodVeryGood to Icons.Rounded.SentimentVerySatisfied
+        else -> colors.moodNeutral to Icons.Rounded.SentimentNeutral
     }
 
     Row(
@@ -187,10 +192,11 @@ fun RiskIndicator(
     isMedium: Boolean = false,
     showLabel: Boolean = true
 ) {
+    val colors = appColors()
     val (color, label) = when {
-        isHigh -> AppColors.RiskHigh to "高风险"
-        isMedium -> AppColors.RiskMedium to "中等风险"
-        else -> AppColors.RiskLow to "低风险"
+        isHigh -> colors.riskHigh to "高风险"
+        isMedium -> colors.riskMedium to "中等风险"
+        else -> colors.riskLow to "低风险"
     }
 
     Row(
@@ -225,23 +231,24 @@ fun StatusBadge(
     isComplete: Boolean = false,
     isDanger: Boolean = false
 ) {
+    val colors = appColors()
     val bgColor = when {
-        isComplete -> AppColors.Success.copy(alpha = 0.10f)
-        isDanger -> AppColors.Danger.copy(alpha = 0.10f)
-        isActive -> AppColors.AccentPrimary.copy(alpha = 0.10f)
+        isComplete -> colors.success.copy(alpha = 0.10f)
+        isDanger -> colors.danger.copy(alpha = 0.10f)
+        isActive -> colors.accentPrimary.copy(alpha = 0.10f)
         else -> Color.White.copy(alpha = 0.03f)
     }
     val borderColor = when {
-        isComplete -> AppColors.Success.copy(alpha = 0.22f)
-        isDanger -> AppColors.Danger.copy(alpha = 0.22f)
-        isActive -> AppColors.AccentPrimary.copy(alpha = 0.22f)
-        else -> AppColors.BorderDefault
+        isComplete -> colors.success.copy(alpha = 0.22f)
+        isDanger -> colors.danger.copy(alpha = 0.22f)
+        isActive -> colors.accentPrimary.copy(alpha = 0.22f)
+        else -> colors.borderDefault
     }
     val textColor = when {
-        isComplete -> AppColors.Success
-        isDanger -> AppColors.Danger
-        isActive -> AppColors.AccentPrimary
-        else -> AppColors.TextMuted
+        isComplete -> colors.success
+        isDanger -> colors.danger
+        isActive -> colors.accentPrimary
+        else -> colors.textMuted
     }
 
     Box(
@@ -265,12 +272,13 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier
 ) {
+    val colors = appColors()
     Text(
         text = title.uppercase(),
         fontSize = 11.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.1.sp,
-        color = AppColors.TextMuted,
+        color = colors.textMuted,
         modifier = modifier.padding(horizontal = 20.dp, vertical = 4.dp)
     )
 }
@@ -281,6 +289,7 @@ fun AchievementIcon(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp
 ) {
+    val colors = appColors()
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
@@ -289,14 +298,14 @@ fun AchievementIcon(
             imageVector = if (isUnlocked) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
             contentDescription = null,
             modifier = Modifier.size(size),
-            tint = if (isUnlocked) AppColors.Warning else AppColors.TextMuted
+            tint = if (isUnlocked) colors.warning else colors.textMuted
         )
     }
 }
 
 @Composable
 fun PulsingDot(
-    color: Color = AppColors.Success,
+    color: Color,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
@@ -325,13 +334,14 @@ fun TagChip(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = appColors()
     val bgColor by animateColorAsState(
-        targetValue = if (isSelected) AppColors.AccentPrimary else AppColors.BgTertiary,
+        targetValue = if (isSelected) colors.accentPrimary else colors.bgTertiary,
         animationSpec = tween(200),
         label = "chip_bg"
     )
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else AppColors.TextSecondary,
+        targetValue = if (isSelected) Color.White else colors.textSecondary,
         animationSpec = tween(200),
         label = "chip_text"
     )
@@ -362,7 +372,7 @@ fun TagChip(
 fun InfoChip(
     icon: ImageVector,
     text: String,
-    color: Color = AppColors.AccentPrimary,
+    color: Color,
     modifier: Modifier = Modifier
 ) {
     Row(

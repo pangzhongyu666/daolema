@@ -12,6 +12,9 @@ interface AchievementDao {
     @Query("SELECT * FROM achievements")
     fun getAllFlow(): Flow<List<Achievement>>
 
+    @Query("SELECT * FROM achievements")
+    suspend fun getAll(): List<Achievement>
+
     @Query("SELECT id FROM achievements")
     suspend fun getUnlockedIds(): List<String>
 
@@ -20,4 +23,7 @@ interface AchievementDao {
 
     @Query("SELECT * FROM achievements WHERE notified = 0")
     suspend fun getUnnotified(): List<Achievement>
+
+    @Query("DELETE FROM achievements")
+    suspend fun deleteAll()
 }

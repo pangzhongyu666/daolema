@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -20,12 +20,13 @@ fun CalendarHeatMap(
     dailyCounts: Map<String, Int>,
     modifier: Modifier = Modifier
 ) {
-    val colors = listOf(
-        AppColors.HeatmapLevel0,
-        AppColors.HeatmapLevel1,
-        AppColors.HeatmapLevel2,
-        AppColors.HeatmapLevel3,
-        AppColors.HeatmapLevel4
+    val colors = appColors()
+    val heatmapColors = listOf(
+        colors.heatmapLevel0,
+        colors.heatmapLevel1,
+        colors.heatmapLevel2,
+        colors.heatmapLevel3,
+        colors.heatmapLevel4
     )
     val maxCount = dailyCounts.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -73,13 +74,13 @@ fun CalendarHeatMap(
 
             val count = dailyCounts[dayStr] ?: 0
             val colorIndex = if (count == 0) 0
-            else ((count.toFloat() / maxCount) * (colors.size - 1)).toInt().coerceIn(0, colors.lastIndex)
+            else ((count.toFloat() / maxCount) * (heatmapColors.size - 1)).toInt().coerceIn(0, heatmapColors.lastIndex)
 
             val x = dayOfWeek * (cellSize + gap)
             val y = topOffset + weekRow * (cellSize + gap)
 
             drawRoundRect(
-                color = colors[colorIndex],
+                color = heatmapColors[colorIndex],
                 topLeft = Offset(x, y),
                 size = Size(cellSize, cellSize),
                 cornerRadius = CornerRadius(4f, 4f)

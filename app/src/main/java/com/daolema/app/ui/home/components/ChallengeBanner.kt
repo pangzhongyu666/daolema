@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daolema.app.R
 import com.daolema.app.data.db.entity.Challenge
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 private data class Milestone(val day: Int)
 private fun milestonesFor(target: Int): List<Milestone> = when {
@@ -35,11 +35,12 @@ private fun milestonesFor(target: Int): List<Milestone> = when {
 
 @Composable
 fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
+    val colors = appColors()
     val progress = (streakDays.toFloat() / challenge.targetDays).coerceIn(0f, 1f)
     val isComplete = progress >= 1f
     val daysLeft = (challenge.targetDays - streakDays).coerceAtLeast(0)
     val milestones = milestonesFor(challenge.targetDays)
-    val accent = if (isComplete) AppColors.Success else AppColors.AccentPrimary
+    val accent = if (isComplete) colors.success else colors.accentPrimary
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -52,8 +53,8 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(AppColors.BgSecondary)
-            .border(1.dp, AppColors.BorderDefault, RoundedCornerShape(18.dp))
+            .background(colors.bgSecondary)
+            .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp))
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Row(
@@ -80,7 +81,7 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
                         text = stringResource(R.string.challenge_target_days, challenge.targetDays),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = AppColors.TextPrimary,
+                        color = colors.textPrimary,
                         letterSpacing = (-0.01).sp
                     )
                 }
@@ -95,14 +96,14 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
                             fontFamily = FontFamily.Monospace,
                             fontSize = 38.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (isComplete) AppColors.Success else AppColors.TextPrimary,
+                            color = if (isComplete) colors.success else colors.textPrimary,
                             lineHeight = 38.sp
                         )
                         Text(
                             text = "%",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 16.sp,
-                            color = AppColors.TextMuted
+                            color = colors.textMuted
                         )
                     }
                     Text(
@@ -110,7 +111,7 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.05.sp,
-                        color = AppColors.TextMuted
+                        color = colors.textMuted
                     )
                 }
             }
@@ -124,9 +125,9 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
                 milestones.forEach { ms ->
                     val done = streakDays >= ms.day
                     val active = !done && milestones.firstOrNull { streakDays < it.day } == ms
-                    val bg = when { done -> AppColors.Success.copy(.10f); active -> AppColors.AccentPrimary.copy(.10f); else -> Color.White.copy(.03f) }
-                    val bdr = when { done -> AppColors.Success.copy(.22f); active -> AppColors.AccentPrimary.copy(.22f); else -> AppColors.BorderDefault }
-                    val txtColor = when { done -> AppColors.Success; active -> AppColors.AccentPrimary; else -> AppColors.TextMuted }
+                    val bg = when { done -> colors.success.copy(.10f); active -> colors.accentPrimary.copy(.10f); else -> Color.White.copy(.03f) }
+                    val bdr = when { done -> colors.success.copy(.22f); active -> colors.accentPrimary.copy(.22f); else -> colors.borderDefault }
+                    val txtColor = when { done -> colors.success; active -> colors.accentPrimary; else -> colors.textMuted }
 
                     Box(
                         modifier = Modifier
@@ -177,13 +178,13 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.08.sp,
-                    color = AppColors.TextMuted
+                    color = colors.textMuted
                 )
                 Text(
                     "$streakDays / ${challenge.targetDays} 天",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
-                    color = AppColors.TextSecondary
+                    color = colors.textSecondary
                 )
             }
 
@@ -206,18 +207,18 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
 
             Spacer(Modifier.height(14.dp))
 
-            HorizontalDivider(color = AppColors.BorderDefault)
+            HorizontalDivider(color = colors.borderDefault)
             Spacer(Modifier.height(13.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                FooterStat("$streakDays", "已完成", if (isComplete) AppColors.Success else AppColors.TextPrimary)
-                Box(Modifier.width(1.dp).height(28.dp).background(AppColors.BorderDefault))
-                FooterStat("$daysLeft", "剩余天", if (daysLeft == 0) AppColors.Success else AppColors.TextPrimary)
-                Box(Modifier.width(1.dp).height(28.dp).background(AppColors.BorderDefault))
-                FooterStat("${challenge.targetDays}", "目标天", AppColors.TextPrimary)
+                FooterStat("$streakDays", "已完成", if (isComplete) colors.success else colors.textPrimary)
+                Box(Modifier.width(1.dp).height(28.dp).background(colors.borderDefault))
+                FooterStat("$daysLeft", "剩余天", if (daysLeft == 0) colors.success else colors.textPrimary)
+                Box(Modifier.width(1.dp).height(28.dp).background(colors.borderDefault))
+                FooterStat("${challenge.targetDays}", "目标天", colors.textPrimary)
             }
         }
     }
@@ -225,6 +226,7 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
 
 @Composable
 private fun FooterStat(value: String, label: String, valueColor: Color) {
+    val colors = appColors()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
@@ -238,7 +240,7 @@ private fun FooterStat(value: String, label: String, valueColor: Color) {
             fontSize = 9.5.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.08.sp,
-            color = AppColors.TextMuted
+            color = colors.textMuted
         )
     }
 }

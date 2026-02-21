@@ -24,28 +24,29 @@ import androidx.compose.ui.unit.sp
 import com.daolema.app.domain.model.RiskLevel
 import com.daolema.app.domain.model.RiskPrediction
 import com.daolema.app.ui.components.RiskIndicator
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun RiskBanner(risk: RiskPrediction) {
+    val colors = appColors()
     var expanded by remember { mutableStateOf(false) }
     val (accent, bgBrush, barBrush, borderColor) = when (risk.riskLevel) {
         RiskLevel.HIGH -> Tuple4(
-            AppColors.RiskHigh,
+            colors.riskHigh,
             Brush.linearGradient(listOf(Color(0x1FF87171), Color(0x0DF87171))),
-            Brush.horizontalGradient(listOf(AppColors.RiskHigh, Color(0xFFF472B6))),
+            Brush.horizontalGradient(listOf(colors.riskHigh, Color(0xFFF472B6))),
             Color(0x59F87171)
         )
         RiskLevel.MEDIUM -> Tuple4(
-            AppColors.RiskMedium,
+            colors.riskMedium,
             Brush.linearGradient(listOf(Color(0x1AFBBF24), Color(0x0AFBBF24))),
-            Brush.horizontalGradient(listOf(AppColors.RiskMedium, Color(0xFFFB923C))),
+            Brush.horizontalGradient(listOf(colors.riskMedium, Color(0xFFFB923C))),
             Color(0x4DFBBF24)
         )
         RiskLevel.LOW -> Tuple4(
-            AppColors.RiskLow,
+            colors.riskLow,
             Brush.linearGradient(listOf(Color(0x1A34D399), Color(0x0A34D399))),
-            Brush.horizontalGradient(listOf(AppColors.RiskLow, Color(0xFF22D3EE))),
+            Brush.horizontalGradient(listOf(colors.riskLow, Color(0xFF22D3EE))),
             Color(0x4D34D399)
         )
     }
@@ -92,7 +93,7 @@ fun RiskBanner(risk: RiskPrediction) {
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        color = AppColors.TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -107,7 +108,7 @@ fun RiskBanner(risk: RiskPrediction) {
                 },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = AppColors.TextPrimary,
+                color = colors.textPrimary,
                 lineHeight = 19.sp
             )
 
@@ -152,13 +153,13 @@ fun RiskBanner(risk: RiskPrediction) {
                 Text(
                     text = if (expanded) "收起" else "展开详情",
                     fontSize = 10.sp,
-                    color = AppColors.TextMuted
+                    color = colors.textMuted
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = AppColors.TextMuted
+                    tint = colors.textMuted
                 )
             }
         }
@@ -169,13 +170,14 @@ private data class Tuple4<A, B, C, D>(val first: A, val second: B, val third: C,
 
 @Composable
 private fun StatPill(label: String, value: String, modifier: Modifier = Modifier) {
+    val colors = appColors()
     Column(modifier = modifier) {
         Text(
             text = label,
             fontSize = 9.5.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.1.sp,
-            color = AppColors.TextMuted
+            color = colors.textMuted
         )
         Spacer(Modifier.height(3.dp))
         Text(
@@ -183,7 +185,7 @@ private fun StatPill(label: String, value: String, modifier: Modifier = Modifier
             fontFamily = FontFamily.Monospace,
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
-            color = AppColors.TextPrimary
+            color = colors.textPrimary
         )
     }
 }

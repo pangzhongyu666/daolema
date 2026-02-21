@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.daolema.app.domain.model.Insight
 import com.daolema.app.domain.model.InsightLevel
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun InsightCards(insights: List<Insight>) {
@@ -29,21 +29,22 @@ fun InsightCards(insights: List<Insight>) {
 
 @Composable
 private fun InsightCard(insight: Insight) {
+    val colors = appColors()
     val (containerColor, icon, iconTint) = when (insight.level) {
         InsightLevel.INFO -> Triple(
-            AppColors.BgTertiary,
+            colors.bgTertiary,
             Icons.Rounded.Info,
-            AppColors.Info
+            colors.info
         )
         InsightLevel.WARNING -> Triple(
-            AppColors.Danger.copy(alpha = 0.15f),
+            colors.danger.copy(alpha = 0.15f),
             Icons.Rounded.Warning,
-            AppColors.Danger
+            colors.danger
         )
         InsightLevel.POSITIVE -> Triple(
-            AppColors.Success.copy(alpha = 0.15f),
+            colors.success.copy(alpha = 0.15f),
             Icons.Rounded.CheckCircle,
-            AppColors.Success
+            colors.success
         )
     }
 
@@ -62,13 +63,13 @@ private fun InsightCard(insight: Insight) {
             Text(
                 insight.title,
                 style = MaterialTheme.typography.titleSmall,
-                color = AppColors.TextPrimary
+                color = colors.textPrimary
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 insight.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = AppColors.TextSecondary
+                color = colors.textSecondary
             )
         }
     }

@@ -25,23 +25,24 @@ import androidx.compose.ui.unit.sp
 import com.daolema.app.R
 import com.daolema.app.domain.model.StreakState
 import com.daolema.app.ui.components.PulsingDot
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun StreakTimerCard(streak: StreakState) {
+    val colors = appColors()
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
-        color = AppColors.BgSecondary,
+        color = colors.bgSecondary,
         tonalElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier
                 .border(
                     width = 1.dp,
-                    color = AppColors.BorderDefault,
+                    color = colors.borderDefault,
                     shape = RoundedCornerShape(20.dp)
                 )
         ) {
@@ -51,30 +52,6 @@ fun StreakTimerCard(streak: StreakState) {
                     .padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .height(1.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, AppColors.AccentPrimary.copy(alpha = 0.4f), Color.Transparent)
-                            )
-                        )
-                        .align(Alignment.CenterHorizontally)
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                Text(
-                    text = stringResource(R.string.home_timer_title),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.12.sp
-                    ),
-                    color = AppColors.TextMuted
-                )
-
                 Spacer(Modifier.height(14.dp))
 
                 PillContent(streak = streak)
@@ -87,6 +64,7 @@ fun StreakTimerCard(streak: StreakState) {
 
 @Composable
 private fun PillContent(streak: StreakState) {
+    val colors = appColors()
     val hh = streak.currentHours.toString().padStart(2, '0')
     val mm = streak.currentMinutes.toString().padStart(2, '0')
     val ss = streak.currentSeconds.toString().padStart(2, '0')
@@ -94,10 +72,10 @@ private fun PillContent(streak: StreakState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(AppColors.BgTertiary, RoundedCornerShape(14.dp))
+            .background(colors.bgTertiary, RoundedCornerShape(14.dp))
             .border(
                 width = 1.dp,
-                color = AppColors.AccentPrimary.copy(alpha = 0.18f),
+                color = colors.accentPrimary.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(14.dp)
             )
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -112,7 +90,7 @@ private fun PillContent(streak: StreakState) {
                 .width(1.dp)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, AppColors.AccentPrimary.copy(alpha = 0.15f), Color.Transparent)
+                        listOf(Color.Transparent, colors.accentPrimary.copy(alpha = 0.15f), Color.Transparent)
                     )
                 )
         )
@@ -123,7 +101,7 @@ private fun PillContent(streak: StreakState) {
                 text = "距离上次导管已经过去",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
-                color = AppColors.TextPrimary.copy(alpha = 0.55f),
+                color = colors.textPrimary.copy(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -141,6 +119,7 @@ private fun PillContent(streak: StreakState) {
 
 @Composable
 private fun DaysDisplay(days: Int) {
+    val colors = appColors()
     val infiniteTransition = rememberInfiniteTransition(label = "glow")
     val glowAlpha by infiniteTransition.animateFloat(
         initialValue = 0.4f,
@@ -163,20 +142,21 @@ private fun DaysDisplay(days: Int) {
                 fontWeight = FontWeight.Black,
                 lineHeight = 48.sp
             ),
-            color = AppColors.AccentPrimary.copy(alpha = glowAlpha + 0.25f)
+            color = colors.accentPrimary.copy(alpha = glowAlpha + 0.25f)
         )
         Text(
             text = stringResource(R.string.challenge_days),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.08.sp,
-            color = AppColors.TextPrimary.copy(alpha = 0.6f)
+            color = colors.textPrimary.copy(alpha = 0.6f)
         )
     }
 }
 
 @Composable
 private fun TimerDisplay(hh: String, mm: String, ss: String) {
+    val colors = appColors()
     val colonTransition = rememberInfiniteTransition(label = "colon")
     val colonAlpha by colonTransition.animateFloat(
         initialValue = 0.6f,
@@ -199,6 +179,7 @@ private fun TimerDisplay(hh: String, mm: String, ss: String) {
 
 @Composable
 private fun TimerSegment(value: String) {
+    val colors = appColors()
     Text(
         text = value,
         style = MaterialTheme.typography.titleLarge.copy(
@@ -206,12 +187,13 @@ private fun TimerSegment(value: String) {
             fontWeight = FontWeight.Medium,
             fontFamily = FontFamily.Monospace
         ),
-        color = AppColors.TextPrimary
+        color = colors.textPrimary
     )
 }
 
 @Composable
 private fun TimerColon(alpha: Float) {
+    val colors = appColors()
     Text(
         text = ":",
         style = MaterialTheme.typography.titleLarge.copy(
@@ -219,26 +201,27 @@ private fun TimerColon(alpha: Float) {
             fontWeight = FontWeight.Light,
             fontFamily = FontFamily.Monospace
         ),
-        color = AppColors.AccentPrimary.copy(alpha = alpha)
+        color = colors.accentPrimary.copy(alpha = alpha)
     )
 }
 
 @Composable
 private fun LiveBadge() {
+    val colors = appColors()
     Row(
         modifier = Modifier
-            .background(AppColors.AccentPrimary.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
-            .border(1.dp, AppColors.AccentPrimary.copy(alpha = 0.2f), RoundedCornerShape(20.dp))
+            .background(colors.accentPrimary.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
+            .border(1.dp, colors.accentPrimary.copy(alpha = 0.2f), RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        PulsingDot(color = AppColors.Success)
+        PulsingDot(color = colors.success)
         Text(
             text = "持续进行中",
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
-            color = AppColors.AccentPrimary,
+            color = colors.accentPrimary,
             letterSpacing = 0.06.sp
         )
     }

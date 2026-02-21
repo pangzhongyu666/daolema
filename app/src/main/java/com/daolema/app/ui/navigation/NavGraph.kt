@@ -16,8 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +34,7 @@ import com.daolema.app.ui.history.HistoryScreen
 import com.daolema.app.ui.home.HomeScreen
 import com.daolema.app.ui.settings.SettingsScreen
 import com.daolema.app.ui.stats.StatsScreen
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 sealed class Screen(
     val route: String,
@@ -99,6 +97,7 @@ fun AppNavGraph(navController: NavHostController) {
 
 @Composable
 fun AppBottomBar(navController: NavController) {
+    val colors = appColors()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -113,8 +112,8 @@ fun AppBottomBar(navController: NavController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(AppColors.BgSecondary.copy(alpha = 0.95f))
-                .border(1.dp, AppColors.BorderDefault, RoundedCornerShape(24.dp))
+                .background(colors.bgSecondary.copy(alpha = 0.95f))
+                .border(1.dp, colors.borderDefault, RoundedCornerShape(24.dp))
         ) {
             Row(
                 modifier = Modifier
@@ -148,6 +147,7 @@ private fun RowScope.NavBarItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = appColors()
     val animatedProgress by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
         animationSpec = tween(250, easing = FastOutSlowInEasing),
@@ -155,13 +155,13 @@ private fun RowScope.NavBarItem(
     )
 
     val iconColor by animateColorAsState(
-        targetValue = if (isSelected) AppColors.AccentPrimary else AppColors.TextMuted,
+        targetValue = if (isSelected) colors.accentPrimary else colors.textMuted,
         animationSpec = tween(200),
         label = "icon_color"
     )
 
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) AppColors.AccentPrimary else AppColors.TextMuted,
+        targetValue = if (isSelected) colors.accentPrimary else colors.textMuted,
         animationSpec = tween(200),
         label = "text_color"
     )
@@ -172,7 +172,7 @@ private fun RowScope.NavBarItem(
         modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.AccentPrimary.copy(alpha = bgAlpha))
+            .background(colors.accentPrimary.copy(alpha = bgAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -192,7 +192,7 @@ private fun RowScope.NavBarItem(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(AppColors.AccentPrimary.copy(alpha = 0.15f))
+                            .background(colors.accentPrimary.copy(alpha = 0.15f))
                     )
                 }
                 Icon(
@@ -224,7 +224,7 @@ private fun RowScope.NavBarItem(
                         .width(16.dp)
                         .height(2.dp)
                         .clip(CircleShape)
-                        .background(AppColors.AccentPrimary)
+                        .background(colors.accentPrimary)
                 )
             }
         }

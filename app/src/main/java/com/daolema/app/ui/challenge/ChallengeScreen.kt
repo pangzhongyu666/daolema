@@ -6,10 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -29,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.data.db.entity.Challenge
 import com.daolema.app.ui.home.components.ChallengeBanner
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -37,6 +35,7 @@ import java.util.*
 @Composable
 fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
+    val colors = appColors()
     var showGiveUpDialog by remember { mutableStateOf(false) }
 
     if (uiState.showCreateDialog) {
@@ -54,7 +53,7 @@ fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
     }
 
     Scaffold(
-        containerColor = AppColors.BgPrimary,
+        containerColor = colors.bgPrimary,
         topBar = {
             TopAppBar(
                 title = {
@@ -63,7 +62,7 @@ fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 22.sp,
                         letterSpacing = (-0.02).sp,
-                        color = AppColors.TextPrimary
+                        color = colors.textPrimary
                     )
                 },
                 windowInsets = WindowInsets(0.dp),
@@ -116,6 +115,7 @@ private fun ActiveChallengeSection(
     onGiveUp: () -> Unit,
     onComplete: () -> Unit
 ) {
+    val colors = appColors()
     val isComplete = streakDays >= challenge.targetDays
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -127,8 +127,8 @@ private fun ActiveChallengeSection(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(AppColors.Success.copy(.12f))
-                    .border(1.dp, AppColors.Success.copy(.28f), RoundedCornerShape(14.dp)),
+                    .background(colors.success.copy(.12f))
+                    .border(1.dp, colors.success.copy(.28f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 TextButton(
@@ -139,14 +139,14 @@ private fun ActiveChallengeSection(
                         Icons.Rounded.EmojiEvents,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = AppColors.Success
+                        tint = colors.success
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.challenge_claim_reward),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = AppColors.Success
+                        color = colors.success
                     )
                 }
             }
@@ -157,8 +157,8 @@ private fun ActiveChallengeSection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(AppColors.Danger.copy(.08f))
-                .border(1.dp, AppColors.Danger.copy(.22f), RoundedCornerShape(14.dp)),
+                .background(colors.danger.copy(.08f))
+                .border(1.dp, colors.danger.copy(.22f), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
         ) {
             TextButton(
@@ -169,7 +169,7 @@ private fun ActiveChallengeSection(
                     stringResource(R.string.challenge_give_up),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.5.sp,
-                    color = AppColors.Danger
+                    color = colors.danger
                 )
             }
         }
@@ -181,13 +181,14 @@ private fun CreateChallengeCard(
     onQuickCreate: (Int) -> Unit,
     onCustomCreate: () -> Unit
 ) {
+    val colors = appColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(AppColors.BgSecondary)
-            .border(1.dp, AppColors.BorderDefault, RoundedCornerShape(18.dp))
+            .background(colors.bgSecondary)
+            .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp))
             .padding(horizontal = 20.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -195,7 +196,7 @@ private fun CreateChallengeCard(
             imageVector = Icons.Rounded.Flag,
             contentDescription = null,
             modifier = Modifier.size(44.dp),
-            tint = AppColors.AccentPrimary
+            tint = colors.accentPrimary
         )
         Spacer(Modifier.height(14.dp))
 
@@ -203,7 +204,7 @@ private fun CreateChallengeCard(
             text = stringResource(R.string.challenge_create_title),
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
-            color = AppColors.TextPrimary,
+            color = colors.textPrimary,
             letterSpacing = (-0.01).sp
         )
         Spacer(Modifier.height(6.dp))
@@ -211,7 +212,7 @@ private fun CreateChallengeCard(
             text = stringResource(R.string.challenge_create_subtitle),
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Medium,
-            color = AppColors.TextSecondary,
+            color = colors.textSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
 
@@ -237,7 +238,7 @@ private fun CreateChallengeCard(
                 text = stringResource(R.string.challenge_create_custom),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.5.sp,
-                color = AppColors.AccentPrimary
+                color = colors.accentPrimary
             )
         }
     }
@@ -245,12 +246,13 @@ private fun CreateChallengeCard(
 
 @Composable
 private fun QuickDayButton(days: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = appColors()
     Box(
         modifier = modifier
             .height(60.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.AccentPrimary.copy(.08f))
-            .border(1.dp, AppColors.AccentPrimary.copy(.18f), RoundedCornerShape(12.dp)),
+            .background(colors.accentPrimary.copy(.08f))
+            .border(1.dp, colors.accentPrimary.copy(.18f), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         TextButton(onClick = onClick, modifier = Modifier.fillMaxSize()) {
@@ -260,13 +262,13 @@ private fun QuickDayButton(days: Int, onClick: () -> Unit, modifier: Modifier = 
                     fontFamily = FontFamily.Monospace,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Medium,
-                    color = AppColors.TextPrimary
+                    color = colors.textPrimary
                 )
                 Text(
                     text = stringResource(R.string.challenge_days),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AppColors.TextSecondary,
+                    color = colors.textSecondary,
                     letterSpacing = 0.04.sp
                 )
             }
@@ -276,9 +278,10 @@ private fun QuickDayButton(days: Int, onClick: () -> Unit, modifier: Modifier = 
 
 @Composable
 private fun PastChallengeItem(challenge: Challenge) {
+    val colors = appColors()
     val dateFormat = SimpleDateFormat("MM/dd", Locale.getDefault())
     val isCompleted = challenge.isCompleted
-    val iconColor = if (isCompleted) AppColors.Success else AppColors.Danger
+    val iconColor = if (isCompleted) colors.success else colors.danger
     val statusText = if (isCompleted) stringResource(R.string.challenge_completed) else stringResource(R.string.challenge_failed)
 
     Row(
@@ -286,8 +289,8 @@ private fun PastChallengeItem(challenge: Challenge) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.BgSecondary)
-            .border(1.dp, AppColors.BorderDefault, RoundedCornerShape(14.dp))
+            .background(colors.bgSecondary)
+            .border(1.dp, colors.borderDefault, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -312,12 +315,12 @@ private fun PastChallengeItem(challenge: Challenge) {
                 text = "${challenge.targetDays}${stringResource(R.string.challenge_days)}${stringResource(R.string.challenge_name_suffix)}",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary
+                color = colors.textPrimary
             )
             Text(
                 text = dateFormat.format(Date(challenge.startTime)),
                 fontSize = 11.sp,
-                color = AppColors.TextSecondary,
+                color = colors.textSecondary,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
@@ -333,28 +336,29 @@ private fun PastChallengeItem(challenge: Challenge) {
 
 @Composable
 private fun GiveUpDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val colors = appColors()
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = AppColors.BgSecondary,
-        titleContentColor = AppColors.TextPrimary,
-        textContentColor = AppColors.TextSecondary,
+        containerColor = colors.bgSecondary,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textSecondary,
         title = { Text(stringResource(R.string.challenge_give_up_title), fontWeight = FontWeight.Bold) },
         text = { Text(stringResource(R.string.challenge_give_up_message)) },
         confirmButton = {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(AppColors.Danger.copy(.12f))
-                    .border(1.dp, AppColors.Danger.copy(.25f), RoundedCornerShape(10.dp))
+                    .background(colors.danger.copy(.12f))
+                    .border(1.dp, colors.danger.copy(.25f), RoundedCornerShape(10.dp))
             ) {
                 TextButton(onClick = onConfirm) {
-                    Text(stringResource(R.string.confirm), color = AppColors.Danger, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.confirm), color = colors.danger, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel), color = AppColors.TextSecondary)
+                Text(stringResource(R.string.cancel), color = colors.textSecondary)
             }
         }
     )
@@ -362,13 +366,14 @@ private fun GiveUpDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 
 @Composable
 private fun CreateChallengeDialog(onDismiss: () -> Unit, onCreate: (Int) -> Unit) {
+    val colors = appColors()
     var days by remember { mutableFloatStateOf(30f) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = AppColors.BgSecondary,
-        titleContentColor = AppColors.TextPrimary,
-        textContentColor = AppColors.TextSecondary,
+        containerColor = colors.bgSecondary,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textSecondary,
         title = {
             Text(stringResource(R.string.challenge_create_title), fontWeight = FontWeight.ExtraBold)
         },
@@ -378,13 +383,13 @@ private fun CreateChallengeDialog(onDismiss: () -> Unit, onCreate: (Int) -> Unit
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.challenge_target_label), color = AppColors.TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.challenge_target_label), color = colors.textSecondary, fontSize = 13.sp)
                     Text(
                         "${days.toInt()} 天",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = AppColors.AccentPrimary
+                        color = colors.accentPrimary
                     )
                 }
                 Slider(
@@ -392,8 +397,8 @@ private fun CreateChallengeDialog(onDismiss: () -> Unit, onCreate: (Int) -> Unit
                     onValueChange = { days = it },
                     valueRange = 3f..365f,
                     colors = SliderDefaults.colors(
-                        thumbColor = AppColors.AccentPrimary,
-                        activeTrackColor = AppColors.AccentPrimary,
+                        thumbColor = colors.accentPrimary,
+                        activeTrackColor = colors.accentPrimary,
                         inactiveTrackColor = Color.White.copy(.08f)
                     )
                 )
@@ -403,17 +408,17 @@ private fun CreateChallengeDialog(onDismiss: () -> Unit, onCreate: (Int) -> Unit
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(AppColors.AccentPrimary.copy(.12f))
-                    .border(1.dp, AppColors.AccentPrimary.copy(.25f), RoundedCornerShape(10.dp))
+                    .background(colors.accentPrimary.copy(.12f))
+                    .border(1.dp, colors.accentPrimary.copy(.25f), RoundedCornerShape(10.dp))
             ) {
                 TextButton(onClick = { onCreate(days.toInt()) }) {
-                    Text(stringResource(R.string.challenge_start), color = AppColors.AccentPrimary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.challenge_start), color = colors.accentPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel), color = AppColors.TextSecondary)
+                Text(stringResource(R.string.cancel), color = colors.textSecondary)
             }
         }
     )
@@ -421,12 +426,13 @@ private fun CreateChallengeDialog(onDismiss: () -> Unit, onCreate: (Int) -> Unit
 
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    val colors = appColors()
     Text(
         text = text.uppercase(),
         fontSize = 11.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.12.sp,
-        color = AppColors.TextMuted,
+        color = colors.textMuted,
         modifier = modifier.padding(horizontal = 20.dp, vertical = 2.dp)
     )
 }

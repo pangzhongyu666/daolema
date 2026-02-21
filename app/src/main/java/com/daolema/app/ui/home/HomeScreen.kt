@@ -23,13 +23,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.ui.home.components.*
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
+    val colors = appColors()
     var showConfetti by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.newAchievements) {
@@ -61,7 +62,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(brush = AppColors.BackgroundGradient)
+            .background(brush = colors.backgroundGradient)
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -116,6 +117,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTopBar() {
+    val colors = appColors()
     TopAppBar(
         title = {
             Text(
@@ -125,7 +127,7 @@ private fun HomeTopBar() {
                     fontSize = 24.sp,
                     letterSpacing = (-0.02).sp
                 ),
-                color = AppColors.TextPrimary
+                color = colors.textPrimary
             )
         },
         windowInsets = WindowInsets(0.dp),
@@ -135,6 +137,7 @@ private fun HomeTopBar() {
 
 @Composable
 private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
+    val colors = appColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -157,7 +160,7 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(brush = AppColors.PrimaryGradient, shape = RoundedCornerShape(18.dp)),
+                    .background(brush = colors.primaryGradient, shape = RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -182,10 +185,10 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
                 .height(58.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = AppColors.AccentPrimary.copy(alpha = 0.07f),
-                contentColor = AppColors.AccentPrimary
+                containerColor = colors.accentPrimary.copy(alpha = 0.07f),
+                contentColor = colors.accentPrimary
             ),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, AppColors.AccentPrimary.copy(0.35f))
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.accentPrimary.copy(0.35f))
         ) {
             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
@@ -200,6 +203,7 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
 
 @Composable
 private fun SectionHeader(title: String) {
+    val colors = appColors()
     Text(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelSmall.copy(
@@ -207,7 +211,7 @@ private fun SectionHeader(title: String) {
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.1.sp
         ),
-        color = AppColors.TextMuted,
+        color = colors.textMuted,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
     )
 }

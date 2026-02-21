@@ -26,4 +26,7 @@ interface StreakDao {
 
     @Query("SELECT daysCount FROM streaks WHERE endTime IS NOT NULL ORDER BY endTime DESC LIMIT 1")
     suspend fun getPreviousStreakDays(): Int?
+
+    @Query("DELETE FROM streaks")
+    suspend fun deleteAll()
 }

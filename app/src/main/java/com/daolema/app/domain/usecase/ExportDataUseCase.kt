@@ -1,27 +1,42 @@
 package com.daolema.app.domain.usecase
 
+import com.daolema.app.data.db.dao.RecordDao
+import com.daolema.app.data.db.dao.StreakDao
+import com.daolema.app.data.db.dao.AchievementDao
+import com.daolema.app.data.db.entity.Achievement
+import com.daolema.app.data.db.entity.Record
+import com.daolema.app.data.db.entity.StreakRecord
 import com.daolema.app.data.export.ExportManager
-import com.daolema.app.data.repository.AchievementRepository
-import com.daolema.app.data.repository.RecordRepository
 import javax.inject.Inject
 
 class ExportDataUseCase @Inject constructor(
-    private val recordRepo: RecordRepository,
-    private val achievementRepo: AchievementRepository
+    private val recordDao: RecordDao,
+    private val streakDao: StreakDao,
+    private val achievementDao: AchievementDao
 ) {
     suspend fun exportCsv(): String {
-        val records = recordRepo.getAll()
+        val records = recordDao.getAll()
         return ExportManager.exportCsv(records)
     }
 
     suspend fun exportJson(): String {
-        val records = recordRepo.getAll()
-        val streaks = recordRepo.getAllStreaks()
-        val achievements = achievementRepo.getUnlockedIds().map {
-            com.daolema.app.data.db.entity.Achievement(it, 0L, true)
-        }
+        val records: List<Record> = recordDao.getAll()
+        val streaks: List<StreakRecord> = streakDao.getAll()
+        val achievements: List<Achievement> = achievementDao.getAll()
         return ExportManager.exportJson(records, streaks, achievements)
     }
 
-    fun importCsv(csv: String) = ExportManager.importCsv(csv)
+    suspend fun importCsv(csv: String): List<Record> {
+        return ExportManager.importCsv(csv)
+    }
+
+    suspend fun importJson(json: String): ImportResult {
+        return ExportManager.importJson(json)
+    }
 }
+
+data class ImportResult(
+    val recordsImported: Int,
+    val streaksImported: Int,
+    val achievementsImported: Int
+)

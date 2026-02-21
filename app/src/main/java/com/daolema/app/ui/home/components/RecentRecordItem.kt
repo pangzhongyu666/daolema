@@ -21,21 +21,22 @@ import androidx.compose.ui.unit.sp
 import com.daolema.app.data.db.entity.Record
 import com.daolema.app.ui.components.InfoChip
 import com.daolema.app.ui.components.MoodIndicator
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
 fun RecentRecordItem(record: Record) {
+    val colors = appColors()
     val dateFormat = SimpleDateFormat("MM/dd  HH:mm", Locale.getDefault())
     val mood = record.mood ?: 3
     val moodColor = when (mood) {
-        1 -> AppColors.MoodVeryBad
-        2 -> AppColors.MoodBad
-        3 -> AppColors.MoodNeutral
-        4 -> AppColors.MoodGood
-        5 -> AppColors.MoodVeryGood
-        else -> AppColors.MoodNeutral
+        1 -> colors.moodVeryBad
+        2 -> colors.moodBad
+        3 -> colors.moodNeutral
+        4 -> colors.moodGood
+        5 -> colors.moodVeryGood
+        else -> colors.moodNeutral
     }
 
     Box(
@@ -43,8 +44,8 @@ fun RecentRecordItem(record: Record) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 5.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(AppColors.SurfaceCard)
-            .border(1.dp, AppColors.BorderDefault, RoundedCornerShape(18.dp))
+            .background(colors.surfaceCard)
+            .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp))
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -72,7 +73,7 @@ fun RecentRecordItem(record: Record) {
                         text = dateFormat.format(Date(record.timestamp)),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary,
+                        color = colors.textPrimary,
                         letterSpacing = 0.01.sp
                     )
                     MoodIndicator(mood = mood, size = 20.dp, showLabel = true)
@@ -85,14 +86,14 @@ fun RecentRecordItem(record: Record) {
                             InfoChip(
                                 icon = Icons.Rounded.AccessTime,
                                 text = "$it 分钟",
-                                color = AppColors.AccentPrimary
+                                color = colors.accentPrimary
                             )
                         }
                         record.tags?.let { 
                             InfoChip(
                                 icon = Icons.Rounded.Label,
                                 text = it,
-                                color = AppColors.AccentTertiary
+                                color = colors.accentTertiary
                             )
                         }
                     }
@@ -103,7 +104,7 @@ fun RecentRecordItem(record: Record) {
                     Text(
                         text = note,
                         fontSize = 11.5.sp,
-                        color = AppColors.TextSecondary,
+                        color = colors.textSecondary,
                         lineHeight = 16.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

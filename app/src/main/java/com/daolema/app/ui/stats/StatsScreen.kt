@@ -30,18 +30,19 @@ import com.daolema.app.R
 import com.daolema.app.domain.model.StatsPeriod
 import com.daolema.app.domain.model.StatsResult
 import com.daolema.app.ui.stats.components.*
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.appColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
+    val colors = appColors()
     var currentTabIndex by remember { mutableIntStateOf(0) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.BgPrimary)
+            .background(colors.bgPrimary)
     ) {
         Box(
             modifier = Modifier
@@ -49,7 +50,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 .offset(x = (-80).dp, y = (-40).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AppColors.AccentSecondary.copy(alpha = 0.14f), Color.Transparent)
+                        colors = listOf(colors.accentSecondary.copy(alpha = 0.14f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -61,7 +62,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 .offset(x = 60.dp, y = 60.dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AppColors.AccentTertiary.copy(alpha = 0.10f), Color.Transparent)
+                        colors = listOf(colors.accentTertiary.copy(alpha = 0.10f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -121,6 +122,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
 
 @Composable
 private fun StatsHeader() {
+    val colors = appColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -131,14 +133,14 @@ private fun StatsHeader() {
             text = "数据统计",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = AppColors.TextPrimary,
+            color = colors.textPrimary,
             letterSpacing = (-0.5).sp
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = "洞察你的导管规律",
             fontSize = 13.sp,
-            color = AppColors.TextSecondary
+            color = colors.textSecondary
         )
     }
 }
@@ -147,24 +149,25 @@ private val tabLabels = listOf("概览", "日历", "洞察")
 
 @Composable
 private fun StatsTabRow(selectedTab: Int, onTabSelected: (Int) -> Unit) {
+    val colors = appColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.BgSecondary)
+            .background(colors.bgSecondary)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         tabLabels.forEachIndexed { index, label ->
             val isSelected = selectedTab == index
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) AppColors.AccentPrimary else Color.Transparent,
+                targetValue = if (isSelected) colors.accentPrimary else Color.Transparent,
                 animationSpec = tween(250),
                 label = "tab_bg_$index"
             )
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) Color.White else AppColors.TextSecondary,
+                targetValue = if (isSelected) Color.White else colors.textSecondary,
                 animationSpec = tween(250),
                 label = "tab_text_$index"
             )
@@ -247,6 +250,7 @@ private fun PeriodSelector(
     selectedPeriod: StatsPeriod,
     onPeriodSelected: (StatsPeriod) -> Unit
 ) {
+    val colors = appColors()
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -261,11 +265,11 @@ private fun PeriodSelector(
             }
             val isSelected = selectedPeriod == period
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) AppColors.Warning else AppColors.BgSecondary,
+                targetValue = if (isSelected) colors.warning else colors.bgSecondary,
                 animationSpec = tween(200), label = "period_bg_$i"
             )
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) AppColors.BgPrimary else AppColors.TextSecondary,
+                targetValue = if (isSelected) colors.bgPrimary else colors.textSecondary,
                 animationSpec = tween(200), label = "period_text_$i"
             )
 
@@ -292,6 +296,7 @@ private fun PeriodSelector(
 
 @Composable
 private fun SummaryRow(stats: StatsResult) {
+    val colors = appColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -302,21 +307,21 @@ private fun SummaryRow(stats: StatsResult) {
             value = "${stats.totalCount}",
             unit = "次",
             label = "总记录",
-            accentColor = AppColors.AccentPrimary,
+            accentColor = colors.accentPrimary,
             modifier = Modifier.weight(1f)
         )
         StatSummaryCard(
             value = "${"%.1f".format(stats.avgPerWeek)}",
             unit = "/周",
             label = "周均",
-            accentColor = AppColors.Warning,
+            accentColor = colors.warning,
             modifier = Modifier.weight(1f)
         )
         StatSummaryCard(
             value = "${"%.1f".format(stats.avgPerMonth)}",
             unit = "/月",
             label = "月均",
-            accentColor = AppColors.AccentSecondary,
+            accentColor = colors.accentSecondary,
             modifier = Modifier.weight(1f)
         )
     }
@@ -330,6 +335,7 @@ fun StatSummaryCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = appColors()
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val scale by animateFloatAsState(
@@ -342,10 +348,8 @@ fun StatSummaryCard(
         modifier = modifier
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.BgSecondary)
+            .background(colors.bgSecondary)
     ) {
-
-
         Column(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 16.dp)
@@ -371,7 +375,7 @@ fun StatSummaryCard(
             Text(
                 text = label,
                 fontSize = 11.sp,
-                color = AppColors.TextSecondary,
+                color = colors.textSecondary,
                 letterSpacing = 0.5.sp
             )
         }
@@ -383,12 +387,13 @@ private fun SectionCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = appColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(AppColors.BgSecondary)
+            .background(colors.bgSecondary)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -398,14 +403,14 @@ private fun SectionCard(
                     .width(3.dp)
                     .height(16.dp)
                     .clip(CircleShape)
-                    .background(AppColors.AccentPrimary)
+                    .background(colors.accentPrimary)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary
+                color = colors.textPrimary
             )
         }
         content()
@@ -414,6 +419,7 @@ private fun SectionCard(
 
 @Composable
 private fun EmptyStatsState() {
+    val colors = appColors()
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulse by infiniteTransition.animateFloat(
         initialValue = 0.94f, targetValue = 1.06f,
@@ -436,7 +442,7 @@ private fun EmptyStatsState() {
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AppColors.AccentSecondary.copy(alpha = 0.15f), Color.Transparent)
+                        colors = listOf(colors.accentSecondary.copy(alpha = 0.15f), Color.Transparent)
                     )
                 ),
             contentAlignment = Alignment.Center
@@ -445,7 +451,7 @@ private fun EmptyStatsState() {
                 imageVector = Icons.Rounded.Analytics,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp),
-                tint = AppColors.AccentSecondary.copy(alpha = 0.6f)
+                tint = colors.accentSecondary.copy(alpha = 0.6f)
             )
         }
         Spacer(Modifier.height(20.dp))
@@ -453,13 +459,13 @@ private fun EmptyStatsState() {
             "暂无统计数据",
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextPrimary.copy(alpha = 0.7f)
+            color = colors.textPrimary.copy(alpha = 0.7f)
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = "完成几次导管记录后\n数据将会在这里呈现",
             fontSize = 13.sp,
-            color = AppColors.TextSecondary,
+            color = colors.textSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 20.sp
         )
