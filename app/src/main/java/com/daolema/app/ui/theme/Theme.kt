@@ -13,46 +13,46 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = RoyalPurple,
-    onPrimary = TextPrimary,
-    primaryContainer = SurfaceElevated,
-    onPrimaryContainer = NeonCyan,
-    secondary = ElectricBlue,
-    onSecondary = NightBlack,
-    secondaryContainer = SurfaceLight,
-    onSecondaryContainer = ElectricBlue,
-    tertiary = NeonCyan,
-    onTertiary = NightBlack,
-    tertiaryContainer = SurfaceDark,
-    onTertiaryContainer = NeonCyan,
-    background = DeepPurple,
-    onBackground = TextPrimary,
-    surface = SurfaceDark,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceLight,
-    onSurfaceVariant = TextSecondary,
-    surfaceTint = RoyalPurple,
-    inverseSurface = TextPrimary,
-    inverseOnSurface = DeepPurple,
-    error = RedAccent,
-    onError = NightBlack,
+    primary = AppColors.AccentPrimary,
+    onPrimary = Color.White,
+    primaryContainer = AppColors.BgElevated,
+    onPrimaryContainer = AppColors.AccentTertiary,
+    secondary = AppColors.AccentSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = AppColors.BgTertiary,
+    onSecondaryContainer = AppColors.AccentPrimary,
+    tertiary = AppColors.AccentTertiary,
+    onTertiary = AppColors.BgPrimary,
+    tertiaryContainer = AppColors.BgSecondary,
+    onTertiaryContainer = AppColors.AccentTertiary,
+    background = AppColors.BgPrimary,
+    onBackground = AppColors.TextPrimary,
+    surface = AppColors.BgSecondary,
+    onSurface = AppColors.TextPrimary,
+    surfaceVariant = AppColors.BgTertiary,
+    onSurfaceVariant = AppColors.TextSecondary,
+    surfaceTint = AppColors.AccentPrimary,
+    inverseSurface = AppColors.TextPrimary,
+    inverseOnSurface = AppColors.BgPrimary,
+    error = AppColors.Danger,
+    onError = Color.White,
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    outline = TextMuted,
-    outlineVariant = SurfaceElevated,
-    scrim = NightBlack
+    outline = AppColors.TextMuted,
+    outlineVariant = AppColors.BgElevated,
+    scrim = AppColors.BgPrimary
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = RoyalPurple,
+    primary = AppColors.AccentPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEDE9FE),
-    onPrimaryContainer = RoyalPurple,
-    secondary = ElectricBlue,
+    primaryContainer = Color(0xFFE0EDFF),
+    onPrimaryContainer = AppColors.AccentPrimary,
+    secondary = AppColors.AccentSecondary,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDBEAFE),
-    onSecondaryContainer = ElectricBlue,
-    tertiary = NeonCyan,
+    secondaryContainer = Color(0xFFF3E8FF),
+    onSecondaryContainer = AppColors.AccentSecondary,
+    tertiary = AppColors.AccentTertiary,
     onTertiary = Color.White,
     background = Color(0xFFF8FAFC),
     onBackground = Color(0xFF1E293B),
@@ -64,7 +64,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun DaoLeMaTheme(
-    darkTheme: Boolean = true, // Force dark theme by default
+    darkTheme: Boolean = true,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -81,9 +81,8 @@ fun DaoLeMaTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            // 设置状态栏为透明以配合渐变背景
             window.statusBarColor = Color.Transparent.toArgb()
-            window.navigationBarColor = NightBlack.toArgb()
+            window.navigationBarColor = AppColors.BgPrimary.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

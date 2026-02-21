@@ -3,59 +3,29 @@ package com.daolema.app.ui.home
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.ui.home.components.*
-import com.daolema.app.ui.theme.*
+import com.daolema.app.ui.theme.AppColors
 import kotlinx.coroutines.delay
 
-// ─── Design tokens ───────────────────────────────────────────────────────────
-private val BgDeep          = Color(0xFF080C14)
-private val CardBg          = Color(0xFF111827)
-private val PillBg          = Color(0xFF141D2E)
-private val AccentBlue      = Color(0xFF4F8EF7)
-private val AccentPurple    = Color(0xFF7C3AED)
-private val GreenAlive      = Color(0xFF34D399)
-private val AmberWarm       = Color(0xFFFBBF24)
-private val RedRisk         = Color(0xFFF87171)
-private val TextPrimary     = Color(0xFFEEF2FF)
-private val TextMuted       = Color(0xFF6B7A99)
-private val TextDim         = Color(0xFF3A4459)
-private val BorderDefault   = Color.White.copy(alpha = 0.055f)
-private val BorderAccent    = AccentBlue.copy(alpha = 0.20f)
-
-private val AmbientGradient = Brush.radialGradient(
-    0f to Color(0xFF0D1A35),
-    0.55f to BgDeep,
-    radius = 1800f
-)
-private val PrimaryGradient = Brush.linearGradient(
-    listOf(AccentBlue, Color(0xFF3B72E0))
-)
-
-// ─── HomeScreen ──────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
@@ -91,7 +61,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(brush = AmbientGradient)
+            .background(brush = AppColors.BackgroundGradient)
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -104,17 +74,14 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 88.dp)
             ) {
-                // Streak timer
                 item { StreakTimerCard(streak = uiState.streak) }
 
-                // Risk banner (conditional)
                 uiState.risk?.let { risk ->
                     if (risk.isCurrentHourRisky) {
                         item { RiskBanner(risk = risk) }
                     }
                 }
 
-                // Challenge banner (conditional)
                 uiState.activeChallenge?.let { ch ->
                     item {
                         ChallengeBanner(
@@ -124,10 +91,8 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     }
                 }
 
-                // CTA buttons
                 item { ActionButtonRow(onQuick = viewModel::quickRecord, onDetail = viewModel::showDetailSheet) }
 
-                // Recent records header + items
                 if (uiState.recentRecords.isNotEmpty()) {
                     item { SectionHeader(title = "最近导管记录") }
                     items(uiState.recentRecords.take(3)) { record ->
@@ -137,7 +102,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             }
         }
 
-        // Confetti overlay
         AnimatedVisibility(
             visible = showConfetti,
             enter = fadeIn(),
@@ -149,7 +113,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     }
 }
 
-// ─── TopBar ──────────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTopBar() {
@@ -162,7 +125,7 @@ private fun HomeTopBar() {
                     fontSize = 24.sp,
                     letterSpacing = (-0.02).sp
                 ),
-                color = TextPrimary
+                color = AppColors.TextPrimary
             )
         },
         windowInsets = WindowInsets(0.dp),
@@ -170,7 +133,6 @@ private fun HomeTopBar() {
     )
 }
 
-// ─── Action buttons ───────────────────────────────────────────────────────────
 @Composable
 private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
     Row(
@@ -179,7 +141,6 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Primary – gradient fill
         Button(
             onClick = onQuick,
             modifier = Modifier
@@ -196,7 +157,7 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(brush = PrimaryGradient, shape = RoundedCornerShape(18.dp)),
+                    .background(brush = AppColors.PrimaryGradient, shape = RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -214,7 +175,6 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
             }
         }
 
-        // Secondary – outlined
         OutlinedButton(
             onClick = onDetail,
             modifier = Modifier
@@ -222,10 +182,10 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
                 .height(58.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = AccentBlue.copy(alpha = 0.07f),
-                contentColor = AccentBlue
+                containerColor = AppColors.AccentPrimary.copy(alpha = 0.07f),
+                contentColor = AppColors.AccentPrimary
             ),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, AccentBlue.copy(0.35f))
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, AppColors.AccentPrimary.copy(0.35f))
         ) {
             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
@@ -238,7 +198,6 @@ private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
     }
 }
 
-// ─── Section header ───────────────────────────────────────────────────────────
 @Composable
 private fun SectionHeader(title: String) {
     Text(
@@ -248,7 +207,7 @@ private fun SectionHeader(title: String) {
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.1.sp
         ),
-        color = TextMuted,
+        color = AppColors.TextMuted,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
     )
 }

@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,22 +30,7 @@ import com.daolema.app.R
 import com.daolema.app.domain.model.StatsPeriod
 import com.daolema.app.domain.model.StatsResult
 import com.daolema.app.ui.stats.components.*
-
-// ─── Design Tokens (与 HistoryScreen 保持一致) ────────────────────────────────
-
-private val BackgroundPage = Color(0xFF13131C)
-private val SurfaceCard    = Color(0xFF1E1E2A)
-private val SurfaceDeep    = Color(0xFF0D0D15)
-private val AccentTeal     = Color(0xFF2EC4B6)
-private val AccentAmber    = Color(0xFFFF9F1C)
-private val AccentRose     = Color(0xFFFF4D6D)
-private val AccentViolet   = Color(0xFF9B8FFF)
-private val NeutralMid     = Color(0xFF6B6B80)
-private val TextPrimary    = Color(0xFFEAE8F0)
-private val TextSecondary  = Color(0xFF9A98A8)
-private val DividerColor   = Color(0xFF2A2A3A)
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
+import com.daolema.app.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,21 +41,19 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundPage)
+            .background(AppColors.BgPrimary)
     ) {
-        // Ambient glow — top-left violet
         Box(
             modifier = Modifier
                 .size(260.dp)
                 .offset(x = (-80).dp, y = (-40).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AccentViolet.copy(alpha = 0.14f), Color.Transparent)
+                        colors = listOf(AppColors.AccentSecondary.copy(alpha = 0.14f), Color.Transparent)
                     ),
                     CircleShape
                 )
         )
-        // Ambient glow — bottom-right teal
         Box(
             modifier = Modifier
                 .size(220.dp)
@@ -75,17 +61,15 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 .offset(x = 60.dp, y = 60.dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AccentTeal.copy(alpha = 0.10f), Color.Transparent)
+                        colors = listOf(AppColors.AccentTertiary.copy(alpha = 0.10f), Color.Transparent)
                     ),
                     CircleShape
                 )
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
             StatsHeader()
 
-            // Custom Tab Row
             StatsTabRow(
                 selectedTab = currentTabIndex,
                 onTabSelected = { currentTabIndex = it }
@@ -93,7 +77,6 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
 
             Spacer(Modifier.height(4.dp))
 
-            // Content
             AnimatedContent(
                 targetState = currentTabIndex,
                 transitionSpec = {
@@ -136,8 +119,6 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     }
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
-
 @Composable
 private fun StatsHeader() {
     Column(
@@ -150,19 +131,17 @@ private fun StatsHeader() {
             text = "数据统计",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = TextPrimary,
+            color = AppColors.TextPrimary,
             letterSpacing = (-0.5).sp
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "洞察你的导管护理规律",
+            text = "洞察你的导管规律",
             fontSize = 13.sp,
-            color = NeutralMid
+            color = AppColors.TextSecondary
         )
     }
 }
-
-// ─── Custom Tab Row ───────────────────────────────────────────────────────────
 
 private val tabLabels = listOf("概览", "日历", "洞察")
 
@@ -173,19 +152,19 @@ private fun StatsTabRow(selectedTab: Int, onTabSelected: (Int) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(SurfaceCard)
+            .background(AppColors.BgSecondary)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         tabLabels.forEachIndexed { index, label ->
             val isSelected = selectedTab == index
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) AccentTeal else Color.Transparent,
+                targetValue = if (isSelected) AppColors.AccentPrimary else Color.Transparent,
                 animationSpec = tween(250),
                 label = "tab_bg_$index"
             )
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) Color(0xFF0D1A19) else NeutralMid,
+                targetValue = if (isSelected) Color.White else AppColors.TextSecondary,
                 animationSpec = tween(250),
                 label = "tab_text_$index"
             )
@@ -213,8 +192,6 @@ private fun StatsTabRow(selectedTab: Int, onTabSelected: (Int) -> Unit) {
     }
 }
 
-// ─── Overview Tab ─────────────────────────────────────────────────────────────
-
 @Composable
 private fun OverviewTab(
     stats: StatsResult?,
@@ -227,7 +204,6 @@ private fun OverviewTab(
             .padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Period Selector
         PeriodSelector(selectedPeriod = selectedPeriod, onPeriodSelected = onPeriodSelected)
 
         if (stats == null) {
@@ -235,10 +211,8 @@ private fun OverviewTab(
             return@Column
         }
 
-        // Summary Cards Row
         SummaryRow(stats = stats)
 
-        // Weekly Bar Chart
         if (stats.weeklyData.isNotEmpty()) {
             SectionCard(title = stringResource(R.string.stats_distribution_weekly)) {
                 WeeklyBarChart(
@@ -248,7 +222,6 @@ private fun OverviewTab(
             }
         }
 
-        // Hourly Radar
         if (stats.hourlyData.isNotEmpty()) {
             SectionCard(title = stringResource(R.string.stats_distribution_time)) {
                 HourRadarChart(
@@ -258,7 +231,6 @@ private fun OverviewTab(
             }
         }
 
-        // Mood Trend
         if (stats.moodTrend.isNotEmpty()) {
             SectionCard(title = stringResource(R.string.stats_mood_trend)) {
                 MoodLineChart(
@@ -269,8 +241,6 @@ private fun OverviewTab(
         }
     }
 }
-
-// ─── Period Selector ──────────────────────────────────────────────────────────
 
 @Composable
 private fun PeriodSelector(
@@ -284,18 +254,18 @@ private fun PeriodSelector(
         items(StatsPeriod.entries.size) { i ->
             val period = StatsPeriod.entries[i]
             val label = when (period) {
-                StatsPeriod.WEEK  -> stringResource(R.string.stats_period_week)
+                StatsPeriod.WEEK -> stringResource(R.string.stats_period_week)
                 StatsPeriod.MONTH -> stringResource(R.string.stats_period_month)
-                StatsPeriod.YEAR  -> stringResource(R.string.stats_period_year)
-                StatsPeriod.ALL   -> stringResource(R.string.stats_period_all)
+                StatsPeriod.YEAR -> stringResource(R.string.stats_period_year)
+                StatsPeriod.ALL -> stringResource(R.string.stats_period_all)
             }
             val isSelected = selectedPeriod == period
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) AccentAmber else SurfaceCard,
+                targetValue = if (isSelected) AppColors.Warning else AppColors.BgSecondary,
                 animationSpec = tween(200), label = "period_bg_$i"
             )
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) Color(0xFF1A1000) else NeutralMid,
+                targetValue = if (isSelected) AppColors.BgPrimary else AppColors.TextSecondary,
                 animationSpec = tween(200), label = "period_text_$i"
             )
 
@@ -320,8 +290,6 @@ private fun PeriodSelector(
     }
 }
 
-// ─── Summary Row ──────────────────────────────────────────────────────────────
-
 @Composable
 private fun SummaryRow(stats: StatsResult) {
     Row(
@@ -334,27 +302,25 @@ private fun SummaryRow(stats: StatsResult) {
             value = "${stats.totalCount}",
             unit = "次",
             label = "总记录",
-            accentColor = AccentTeal,
+            accentColor = AppColors.AccentPrimary,
             modifier = Modifier.weight(1f)
         )
         StatSummaryCard(
             value = "${"%.1f".format(stats.avgPerWeek)}",
             unit = "/周",
             label = "周均",
-            accentColor = AccentAmber,
+            accentColor = AppColors.Warning,
             modifier = Modifier.weight(1f)
         )
         StatSummaryCard(
             value = "${"%.1f".format(stats.avgPerMonth)}",
             unit = "/月",
             label = "月均",
-            accentColor = AccentViolet,
+            accentColor = AppColors.AccentSecondary,
             modifier = Modifier.weight(1f)
         )
     }
 }
-
-// ─── Stat Summary Card ────────────────────────────────────────────────────────
 
 @Composable
 fun StatSummaryCard(
@@ -364,7 +330,6 @@ fun StatSummaryCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    // Animated entrance
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val scale by animateFloatAsState(
@@ -377,20 +342,9 @@ fun StatSummaryCard(
         modifier = modifier
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .clip(RoundedCornerShape(16.dp))
-            .background(SurfaceCard)
+            .background(AppColors.BgSecondary)
     ) {
-        // Top accent line
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(accentColor.copy(alpha = 0.9f), accentColor.copy(alpha = 0.1f))
-                    )
-                )
-                .align(Alignment.TopCenter)
-        )
+
 
         Column(
             modifier = Modifier
@@ -417,14 +371,12 @@ fun StatSummaryCard(
             Text(
                 text = label,
                 fontSize = 11.sp,
-                color = NeutralMid,
+                color = AppColors.TextSecondary,
                 letterSpacing = 0.5.sp
             )
         }
     }
 }
-
-// ─── Section Card ─────────────────────────────────────────────────────────────
 
 @Composable
 private fun SectionCard(
@@ -436,7 +388,7 @@ private fun SectionCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(SurfaceCard)
+            .background(AppColors.BgSecondary)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -446,21 +398,19 @@ private fun SectionCard(
                     .width(3.dp)
                     .height(16.dp)
                     .clip(CircleShape)
-                    .background(AccentTeal)
+                    .background(AppColors.AccentPrimary)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
+                color = AppColors.TextPrimary
             )
         }
         content()
     }
 }
-
-// ─── Empty State ──────────────────────────────────────────────────────────────
 
 @Composable
 private fun EmptyStatsState() {
@@ -486,19 +436,30 @@ private fun EmptyStatsState() {
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AccentViolet.copy(alpha = 0.15f), Color.Transparent)
+                        colors = listOf(AppColors.AccentSecondary.copy(alpha = 0.15f), Color.Transparent)
                     )
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text("📊", fontSize = 36.sp)
+            Icon(
+                imageVector = Icons.Rounded.Analytics,
+                contentDescription = null,
+                modifier = Modifier.size(36.dp),
+                tint = AppColors.AccentSecondary.copy(alpha = 0.6f)
+            )
         }
         Spacer(Modifier.height(20.dp))
-        Text("暂无统计数据", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary.copy(alpha = 0.7f))
+        Text(
+            "暂无统计数据",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.TextPrimary.copy(alpha = 0.7f)
+        )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "完成几次导管护理记录后\n数据将会在这里呈现",
-            fontSize = 13.sp, color = NeutralMid,
+            text = "完成几次导管记录后\n数据将会在这里呈现",
+            fontSize = 13.sp,
+            color = AppColors.TextSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 20.sp
         )

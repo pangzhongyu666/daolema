@@ -3,12 +3,17 @@ package com.daolema.app.ui.stats.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.daolema.app.domain.model.Insight
 import com.daolema.app.domain.model.InsightLevel
+import com.daolema.app.ui.theme.AppColors
 
 @Composable
 fun InsightCards(insights: List<Insight>) {
@@ -24,10 +29,22 @@ fun InsightCards(insights: List<Insight>) {
 
 @Composable
 private fun InsightCard(insight: Insight) {
-    val containerColor = when (insight.level) {
-        InsightLevel.INFO -> MaterialTheme.colorScheme.surfaceVariant
-        InsightLevel.WARNING -> MaterialTheme.colorScheme.errorContainer
-        InsightLevel.POSITIVE -> MaterialTheme.colorScheme.primaryContainer
+    val (containerColor, icon, iconTint) = when (insight.level) {
+        InsightLevel.INFO -> Triple(
+            AppColors.BgTertiary,
+            Icons.Rounded.Info,
+            AppColors.Info
+        )
+        InsightLevel.WARNING -> Triple(
+            AppColors.Danger.copy(alpha = 0.15f),
+            Icons.Rounded.Warning,
+            AppColors.Danger
+        )
+        InsightLevel.POSITIVE -> Triple(
+            AppColors.Success.copy(alpha = 0.15f),
+            Icons.Rounded.CheckCircle,
+            AppColors.Success
+        )
     }
 
     Card(
@@ -35,14 +52,23 @@ private fun InsightCard(insight: Insight) {
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(insight.emoji, style = MaterialTheme.typography.headlineMedium)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = iconTint
+            )
             Spacer(Modifier.height(8.dp))
-            Text(insight.title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                insight.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = AppColors.TextPrimary
+            )
             Spacer(Modifier.height(4.dp))
             Text(
                 insight.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = AppColors.TextSecondary
             )
         }
     }

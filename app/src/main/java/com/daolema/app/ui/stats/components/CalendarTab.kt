@@ -1,10 +1,9 @@
 package com.daolema.app.ui.stats.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,7 +30,7 @@ fun CalendarTab(stats: StatsResult?) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 if (stats != null && stats.calendarData.isNotEmpty()) {
                     CalendarHeatMap(
                         dailyCounts = stats.calendarData,

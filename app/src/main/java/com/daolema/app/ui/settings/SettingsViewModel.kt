@@ -53,6 +53,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { prefs.update(AppPreferences.IS_DARK_MODE, mode) }
     }
 
+    fun setDailySummaryEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefs.update(AppPreferences.IS_DAILY_SUMMARY_ENABLED, enabled) }
+    }
+
     fun exportCsv(uri: Uri) {
         viewModelScope.launch {
             try {

@@ -19,14 +19,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,34 +32,12 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.data.db.entity.Record
-import com.daolema.app.ui.theme.TextPrimary
+import com.daolema.app.ui.components.InfoChip
+import com.daolema.app.ui.components.MoodIndicator
+import com.daolema.app.ui.components.TagChip
+import com.daolema.app.ui.theme.AppColors
 import java.text.SimpleDateFormat
 import java.util.*
-
-// ─── Design Tokens ────────────────────────────────────────────────────────────
-
-private val SurfaceCard      = Color(0xFF1E1E2A)
-private val AccentTeal       = Color(0xFF2EC4B6)
-private val AccentAmber      = Color(0xFFFF9F1C)
-private val AccentRose       = Color(0xFFFF4D6D)
-private val NeutralMid       = Color(0xFF6B6B80)
-private val TextDark         = Color(0xFFEAE8F0)
-private val DividerColor     = Color(0xFF2A2A3A)
-private val BackgroundPage   = Color(0xFF13131C)
-
-private val moodColors = mapOf(
-    1 to AccentRose,
-    2 to Color(0xFFFF6B8A),
-    3 to AccentAmber,
-    4 to AccentTeal,
-    5 to Color(0xFF06D6A0)
-)
-
-private val moodLabels = mapOf(
-    1 to "😰", 2 to "😟", 3 to "😐", 4 to "🙂", 5 to "😌"
-)
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,15 +47,13 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
     val dateFormat = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault())
     val presetTags = listOf("睡前", "午后", "清晨", "周末")
 
-    // Collapse header on scroll
     val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundPage)
+            .background(AppColors.BgPrimary)
     ) {
-        // Decorative ambient blob (top-right)
         Box(
             modifier = Modifier
                 .size(280.dp)
@@ -89,18 +61,15 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
                 .align(Alignment.TopEnd)
                 .background(
                     brush = Brush.radialGradient(
-                        colors = listOf(AccentTeal.copy(alpha = 0.18f), Color.Transparent)
+                        colors = listOf(AppColors.AccentTertiary.copy(alpha = 0.18f), Color.Transparent)
                     ),
                     shape = CircleShape
                 )
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
-
-            // ── Collapsible Header ──────────────────────────────────────────
             AnimatedTopBar(isScrolled = isScrolled)
 
-            // ── Search Bar ─────────────────────────────────────────────────
             SearchBar(
                 query = uiState.searchQuery,
                 onQueryChange = viewModel::search
@@ -108,7 +77,6 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
 
             Spacer(Modifier.height(12.dp))
 
-            // ── Tag Filter Row ─────────────────────────────────────────────
             TagFilterRow(
                 tags = presetTags,
                 selected = uiState.selectedTag,
@@ -119,7 +87,6 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
 
             Spacer(Modifier.height(16.dp))
 
-            // ── Records ────────────────────────────────────────────────────
             LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -143,8 +110,6 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
         }
     }
 }
-
-// ─── Animated Top Bar ─────────────────────────────────────────────────────────
 
 @Composable
 private fun AnimatedTopBar(isScrolled: Boolean) {
@@ -171,7 +136,7 @@ private fun AnimatedTopBar(isScrolled: Boolean) {
                 text = "导管记录",
                 fontSize = titleSize.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextDark,
+                color = AppColors.TextPrimary,
                 letterSpacing = (-0.5).sp
             )
             AnimatedVisibility(
@@ -182,15 +147,13 @@ private fun AnimatedTopBar(isScrolled: Boolean) {
                 Text(
                     text = "记录每一次的状态与感受",
                     fontSize = 13.sp,
-                    color = NeutralMid,
+                    color = AppColors.TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
     }
 }
-
-// ─── Search Bar ───────────────────────────────────────────────────────────────
 
 @Composable
 private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
@@ -199,21 +162,21 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(SurfaceCard)
+            .background(AppColors.BgSecondary)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             Icons.Rounded.Search,
             contentDescription = null,
-            tint = NeutralMid,
+            tint = AppColors.TextSecondary,
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
         BasicSearchTextField(
             value = query,
             onValueChange = onQueryChange,
-            placeholder = "搜索备注或标签…",
+            placeholder = "搜索备注或标签...",
             modifier = Modifier.weight(1f)
         )
         AnimatedVisibility(visible = query.isNotEmpty()) {
@@ -224,7 +187,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
                 Icon(
                     Icons.Rounded.Close,
                     contentDescription = "清除",
-                    tint = NeutralMid,
+                    tint = AppColors.TextSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -244,13 +207,13 @@ private fun BasicSearchTextField(
         onValueChange = onValueChange,
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(
-            color = TextDark,
+            color = AppColors.TextPrimary,
             fontSize = 15.sp
         ),
         decorationBox = { inner ->
             Box {
                 if (value.isEmpty()) {
-                    Text(placeholder, color = NeutralMid, fontSize = 15.sp)
+                    Text(placeholder, color = AppColors.TextSecondary, fontSize = 15.sp)
                 }
                 inner()
             }
@@ -258,8 +221,6 @@ private fun BasicSearchTextField(
         modifier = modifier
     )
 }
-
-// ─── Tag Filter Row ───────────────────────────────────────────────────────────
 
 @Composable
 private fun TagFilterRow(
@@ -272,11 +233,11 @@ private fun TagFilterRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            TagChip(label = "全部", isSelected = selected == null, onClick = { onSelect(null) })
+            TagChip(text = "全部", isSelected = selected == null, onClick = { onSelect(null) })
         }
         items(tags) { tag ->
             TagChip(
-                label = tag,
+                text = tag,
                 isSelected = selected == tag,
                 onClick = { onSelect(tag) }
             )
@@ -285,53 +246,24 @@ private fun TagFilterRow(
 }
 
 @Composable
-private fun TagChip(label: String, isSelected: Boolean, onClick: () -> Unit) {
-    val bgColor by animateColorAsState(
-        targetValue = if (isSelected) AccentTeal else SurfaceCard,
-        animationSpec = tween(200),
-        label = "chip_bg"
-    )
-    val textColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else NeutralMid,
-        animationSpec = tween(200),
-        label = "chip_text"
-    )
-
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(bgColor)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(
-            text = label,
-            color = textColor,
-            fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-        )
-    }
-}
-
-// ─── Record Card ──────────────────────────────────────────────────────────────
-
-@Composable
 private fun AnimatedRecordCard(
-    record: Any, // Replace with your actual record type
+    record: Record,
     dateFormat: SimpleDateFormat,
     enterDelay: Int,
     onDelete: () -> Unit
 ) {
-    // Cast to your actual data class fields
-    val r = record as Record  // adjust import as needed
+    val r = record
 
     var showDelete by remember { mutableStateOf(false) }
     val mood = r.mood ?: 3
-    val moodColor = moodColors[mood] ?: AccentAmber
+    val moodColor = when (mood) {
+        1 -> AppColors.MoodVeryBad
+        2 -> AppColors.MoodBad
+        3 -> AppColors.MoodNeutral
+        4 -> AppColors.MoodGood
+        5 -> AppColors.MoodVeryGood
+        else -> AppColors.MoodNeutral
+    }
 
     val scale by animateFloatAsState(
         targetValue = if (showDelete) 0.99f else 1f,
@@ -348,24 +280,11 @@ private fun AnimatedRecordCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+            colors = CardDefaults.cardColors(containerColor = AppColors.BgSecondary),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column {
-                // Colored accent strip at top
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .background(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(moodColor.copy(alpha = 0.8f), moodColor.copy(alpha = 0.2f))
-                            )
-                        )
-                )
-
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // Header Row
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -375,7 +294,6 @@ private fun AnimatedRecordCard(
                             ) { showDelete = !showDelete },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Mood Badge
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
@@ -383,10 +301,7 @@ private fun AnimatedRecordCard(
                                 .background(moodColor.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = moodLabels[mood] ?: "😐",
-                                fontSize = 20.sp
-                            )
+                            MoodIndicator(mood = mood, size = 24.dp)
                         }
 
                         Spacer(Modifier.width(12.dp))
@@ -396,7 +311,7 @@ private fun AnimatedRecordCard(
                                 text = dateFormat.format(Date(r.timestamp)),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = TextDark,
+                                color = AppColors.TextPrimary,
                                 fontSize = 15.sp
                             )
                             Spacer(Modifier.height(3.dp))
@@ -404,44 +319,44 @@ private fun AnimatedRecordCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                MetaChip(
-                                    icon = Icons.Rounded.AccessTime,
-                                    label = "${r.duration ?: 0} min",
-                                    color = AccentTeal
-                                )
-                                if (r.tags != null) {
-                                    MetaChip(
+                                r.duration?.let {
+                                    InfoChip(
+                                        icon = Icons.Rounded.AccessTime,
+                                        label = "$it min",
+                                        color = AppColors.AccentPrimary
+                                    )
+                                }
+                                r.tags?.let {
+                                    InfoChip(
                                         icon = Icons.Rounded.Label,
-                                        label = r.tags,
-                                        color = AccentAmber
+                                        label = it,
+                                        color = AppColors.Warning
                                     )
                                 }
                             }
                         }
 
-                        // Expand indicator
                         Icon(
                             imageVector = if (showDelete) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = NeutralMid,
+                            tint = AppColors.TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
 
-                    // Note
                     if (r.note?.isNotEmpty() == true) {
                         Spacer(Modifier.height(12.dp))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF0D0D15))
+                                .background(AppColors.BgPrimary)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Text(
                                 text = r.note,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextDark.copy(alpha = 0.7f),
+                                color = AppColors.TextPrimary.copy(alpha = 0.7f),
                                 fontSize = 14.sp,
                                 lineHeight = 20.sp,
                                 maxLines = 3,
@@ -450,7 +365,6 @@ private fun AnimatedRecordCard(
                         }
                     }
 
-                    // Delete Panel
                     AnimatedVisibility(
                         visible = showDelete,
                         enter = fadeIn() + expandVertically(animationSpec = tween(200)),
@@ -458,7 +372,7 @@ private fun AnimatedRecordCard(
                     ) {
                         Column {
                             Spacer(Modifier.height(12.dp))
-                            HorizontalDivider(color = DividerColor, thickness = 0.8.dp)
+                            HorizontalDivider(color = AppColors.BorderDefault, thickness = 0.8.dp)
                             Spacer(Modifier.height(4.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -470,7 +384,7 @@ private fun AnimatedRecordCard(
                                         showDelete = false
                                     },
                                     colors = ButtonDefaults.textButtonColors(
-                                        contentColor = AccentRose
+                                        contentColor = AppColors.Danger
                                     )
                                 ) {
                                     Icon(
@@ -490,14 +404,8 @@ private fun AnimatedRecordCard(
     }
 }
 
-// ─── Meta Chip ────────────────────────────────────────────────────────────────
-
 @Composable
-private fun MetaChip(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    color: Color
-) {
+private fun InfoChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -521,28 +429,25 @@ private fun MetaChip(
     }
 }
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
-
 @Composable
 private fun EmptyState() {
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 72.dp, start = 32.dp, end = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Animated circle with icon
-        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-        val pulse by infiniteTransition.animateFloat(
-            initialValue = 0.95f,
-            targetValue = 1.05f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1800, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "pulse_scale"
-        )
-
         Box(
             modifier = Modifier
                 .size(88.dp)
@@ -550,7 +455,7 @@ private fun EmptyState() {
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(AccentTeal.copy(alpha = 0.15f), AccentTeal.copy(alpha = 0.04f))
+                        colors = listOf(AppColors.AccentTertiary.copy(alpha = 0.15f), AppColors.AccentTertiary.copy(alpha = 0.04f))
                     )
                 ),
             contentAlignment = Alignment.Center
@@ -558,7 +463,7 @@ private fun EmptyState() {
             Icon(
                 Icons.Rounded.History,
                 contentDescription = null,
-                tint = AccentTeal.copy(alpha = 0.6f),
+                tint = AppColors.AccentTertiary.copy(alpha = 0.6f),
                 modifier = Modifier.size(36.dp)
             )
         }
@@ -569,13 +474,13 @@ private fun EmptyState() {
             text = "暂无记录",
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextDark.copy(alpha = 0.7f)
+            color = AppColors.TextPrimary.copy(alpha = 0.7f)
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "完成一次导管护理后，\n记录将会在这里展示",
+            text = "完成一次导管后，\n记录将会在这里展示",
             fontSize = 13.sp,
-            color = NeutralMid,
+            color = AppColors.TextSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 20.sp
         )

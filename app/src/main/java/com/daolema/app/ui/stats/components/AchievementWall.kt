@@ -4,12 +4,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -17,21 +16,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.daolema.app.domain.model.AchievementDef
-
+import com.daolema.app.ui.theme.AppColors
 
 @Composable
 fun AchievementWall(allDefs: List<AchievementDef>, unlockedIds: Set<String>) {
     var selectedAchievement by remember { mutableStateOf<AchievementDef?>(null) }
-    
+
     if (selectedAchievement != null) {
         AlertDialog(
             onDismissRequest = { selectedAchievement = null },
-            icon = { Text(selectedAchievement!!.emoji, fontSize = 48.sp) },
+            containerColor = AppColors.BgSecondary,
+            titleContentColor = AppColors.TextPrimary,
+            textContentColor = AppColors.TextSecondary,
+            icon = {
+                Icon(
+                    imageVector = if (selectedAchievement!!.id in unlockedIds) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = if (selectedAchievement!!.id in unlockedIds) AppColors.Warning else AppColors.TextMuted
+                )
+            },
             title = { Text(stringResource(selectedAchievement!!.titleResId)) },
             text = { Text(stringResource(selectedAchievement!!.descResId), textAlign = TextAlign.Center) },
             confirmButton = {
                 TextButton(onClick = { selectedAchievement = null }) {
-                    Text(stringResource(com.daolema.app.R.string.confirm))
+                    Text(stringResource(com.daolema.app.R.string.confirm), color = AppColors.AccentPrimary)
                 }
             }
         )
@@ -49,7 +58,7 @@ fun AchievementWall(allDefs: List<AchievementDef>, unlockedIds: Set<String>) {
         items(allDefs) { def ->
             val isUnlocked = def.id in unlockedIds
             AchievementItem(
-                def = def, 
+                def = def,
                 isUnlocked = isUnlocked,
                 onClick = { selectedAchievement = def }
             )
@@ -63,9 +72,9 @@ private fun AchievementItem(def: AchievementDef, isUnlocked: Boolean, onClick: (
         onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = if (isUnlocked)
-                MaterialTheme.colorScheme.primaryContainer
+                AppColors.Warning.copy(alpha = 0.15f)
             else
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                AppColors.BgTertiary.copy(alpha = 0.5f)
         )
     ) {
         Column(
@@ -74,9 +83,11 @@ private fun AchievementItem(def: AchievementDef, isUnlocked: Boolean, onClick: (
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                if (isUnlocked) def.emoji else "🔒",
-                fontSize = 28.sp
+            Icon(
+                imageVector = if (isUnlocked) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = if (isUnlocked) AppColors.Warning else AppColors.TextMuted
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -84,11 +95,11 @@ private fun AchievementItem(def: AchievementDef, isUnlocked: Boolean, onClick: (
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 color = if (isUnlocked)
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    AppColors.TextPrimary
                 else
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    AppColors.TextMuted,
                 maxLines = 2,
-                minLines = 2 // Ensure uniform height
+                minLines = 2
             )
         }
     }

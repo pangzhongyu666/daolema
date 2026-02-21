@@ -3,9 +3,12 @@ package com.daolema.app.ui.home.components
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,16 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import com.daolema.app.domain.model.AchievementDef
-import com.daolema.app.ui.theme.*
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.foundation.border
-import kotlinx.coroutines.delay
+import com.daolema.app.ui.theme.AppColors
 
 @Composable
 fun AchievementUnlockDialog(
@@ -30,7 +31,7 @@ fun AchievementUnlockDialog(
     onDismiss: () -> Unit
 ) {
     var isVisible by remember { mutableStateOf(false) }
-    
+
     LaunchedEffect(Unit) {
         isVisible = true
     }
@@ -61,13 +62,12 @@ fun AchievementUnlockDialog(
                 .scale(scale)
                 .fillMaxWidth()
                 .background(
-                    color = SurfaceDark,
+                    color = AppColors.BgSecondary,
                     shape = RoundedCornerShape(24.dp)
                 )
-                .border(2.dp, LimeAccent.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+                .border(2.dp, AppColors.Warning.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
                 .padding(32.dp)
         ) {
-            // Rotating rays background
             Canvas(modifier = Modifier.size(300.dp)) {
                 withTransform({ rotate(rotation) }) {
                     val rayCount = 12
@@ -75,7 +75,7 @@ fun AchievementUnlockDialog(
                         withTransform({ rotate(360f / rayCount * i) }) {
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(LimeAccent.copy(alpha = 0.1f), Color.Transparent)
+                                    colors = listOf(AppColors.Warning.copy(alpha = 0.1f), Color.Transparent)
                                 ),
                                 topLeft = androidx.compose.ui.geometry.Offset(-20f, -150f),
                                 size = androidx.compose.ui.geometry.Size(40f, 150f)
@@ -84,62 +84,64 @@ fun AchievementUnlockDialog(
                     }
                 }
             }
-            
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     "ACHIEVEMENT UNLOCKED!",
                     style = MaterialTheme.typography.labelMedium,
-                    color = LimeAccent,
+                    color = AppColors.Warning,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
                 )
-                
+
                 Spacer(Modifier.height(24.dp))
-                
+
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(100.dp)
                         .background(
                             brush = Brush.radialGradient(
-                                colors = listOf(LimeLight, LimeAccent)
+                                colors = listOf(AppColors.Warning.copy(alpha = 0.3f), AppColors.Warning)
                             ),
                             shape = CircleShape
                         )
                 ) {
-                    Text(
-                        achievement.emoji,
-                        fontSize = 48.sp
+                    Icon(
+                        imageVector = Icons.Rounded.EmojiEvents,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = Color.White
                     )
                 }
-                
+
                 Spacer(Modifier.height(24.dp))
-                
+
                 Text(
                     stringResource(achievement.titleResId),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = TextPrimary,
+                    color = AppColors.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
-                
+
                 Spacer(Modifier.height(8.dp))
-                
+
                 Text(
                     stringResource(achievement.descResId),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
+                    color = AppColors.TextSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
-                
+
                 Spacer(Modifier.height(32.dp))
-                
+
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeAccent,
-                        contentColor = NightBlack
+                        containerColor = AppColors.Warning,
+                        contentColor = AppColors.BgPrimary
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {

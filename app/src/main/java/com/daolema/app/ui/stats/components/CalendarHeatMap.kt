@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
-import com.daolema.app.ui.theme.*
+import com.daolema.app.ui.theme.AppColors
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -20,7 +20,13 @@ fun CalendarHeatMap(
     dailyCounts: Map<String, Int>,
     modifier: Modifier = Modifier
 ) {
-    val colors = listOf(HeatmapLevel0, HeatmapLevel1, HeatmapLevel2, HeatmapLevel3, HeatmapLevel4)
+    val colors = listOf(
+        AppColors.HeatmapLevel0,
+        AppColors.HeatmapLevel1,
+        AppColors.HeatmapLevel2,
+        AppColors.HeatmapLevel3,
+        AppColors.HeatmapLevel4
+    )
     val maxCount = dailyCounts.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     val accentColor = MaterialTheme.colorScheme.primary

@@ -3,73 +3,127 @@ package com.daolema.app.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Modern Gradient Purple-Blue Palette (高级感渐变色)
-val DeepPurple = Color(0xFF1A1A2E)     // 深紫色背景
-val MidnightBlue = Color(0xFF16213E)   // 午夜蓝
-val RoyalPurple = Color(0xFF7C3AED)    // 主色 - 皇家紫
-val ElectricBlue = Color(0xFF3B82F6)   // 电光蓝
-val CyberPink = Color(0xFFEC4899)      // 活力粉
-val NeonCyan = Color(0xFF22D3EE)       // 霓虹青
-val GoldenYellow = Color(0xFFFBBF24)   // 金色强调
+object AppColors {
+    
+    // ─── Background Colors ─────────────────────────────────────────────────────
+    val BgPrimary = Color(0xFF0B0F18)
+    val BgSecondary = Color(0xFF131A26)
+    val BgTertiary = Color(0xFF1A2236)
+    val BgElevated = Color(0xFF1E2A3A)
+    
+    // ─── Accent Colors ──────────────────────────────────────────────────────────
+    val AccentPrimary = Color(0xFF4F8EF7)
+    val AccentSecondary = Color(0xFF7C3AED)
+    val AccentTertiary = Color(0xFF22D3EE)
+    
+    // ─── Semantic Colors ────────────────────────────────────────────────────────
+    val Success = Color(0xFF34D399)
+    val Warning = Color(0xFFFBBF24)
+    val Danger = Color(0xFFF87171)
+    val Info = Color(0xFF60A5FA)
+    
+    // ─── Text Colors ────────────────────────────────────────────────────────────
+    val TextPrimary = Color(0xFFEEF2FF)
+    val TextSecondary = Color(0xFF9CA3AF)
+    val TextMuted = Color(0xFF6B7280)
+    val TextDisabled = Color(0xFF4B5563)
+    
+    // ─── Border Colors ──────────────────────────────────────────────────────────
+    val BorderDefault = Color(0x0FFFFFFF)
+    val BorderSubtle = Color(0x08FFFFFF)
+    val BorderAccent = Color(0x1A4F8EF7)
+    
+    // ─── Surface Colors ─────────────────────────────────────────────────────────
+    val SurfaceCard = Color(0xFF111827)
+    val SurfaceOverlay = Color(0xFF0F1624)
+    
+    // ─── Mood Colors ────────────────────────────────────────────────────────────
+    val MoodVeryBad = Color(0xFFF87171)
+    val MoodBad = Color(0xFFFB923C)
+    val MoodNeutral = Color(0xFF9CA3AF)
+    val MoodGood = Color(0xFF34D399)
+    val MoodVeryGood = Color(0xFF22D3EE)
+    
+    // ─── Risk Colors ────────────────────────────────────────────────────────────
+    val RiskHigh = Danger
+    val RiskMedium = Warning
+    val RiskLow = Success
+    
+    // ─── Gradients ──────────────────────────────────────────────────────────────
+    val PrimaryGradient = Brush.linearGradient(
+        colors = listOf(AccentPrimary, Color(0xFF3B72E0))
+    )
+    
+    val AccentGradient = Brush.linearGradient(
+        colors = listOf(AccentSecondary, AccentTertiary)
+    )
+    
+    val SuccessGradient = Brush.linearGradient(
+        colors = listOf(Success, AccentTertiary)
+    )
+    
+    val DangerGradient = Brush.linearGradient(
+        colors = listOf(Danger, Color(0xFFF472B6))
+    )
+    
+    val BackgroundGradient = Brush.radialGradient(
+        0f to Color(0xFF0D1A35),
+        0.55f to BgPrimary,
+        radius = 1800f
+    )
+    
+    // ─── Heatmap Colors ─────────────────────────────────────────────────────────
+    val HeatmapLevel0 = Color(0xFF1E1E32)
+    val HeatmapLevel1 = Color(0xFF4C1D95)
+    val HeatmapLevel2 = Color(0xFF7C3AED)
+    val HeatmapLevel3 = Color(0xFFA78BFA)
+    val HeatmapLevel4 = Color(0xFF22D3EE)
+}
 
-// Accent Colors
-val AccentGradientStart = Color(0xFF8B5CF6) // 渐变起始 - 紫罗兰
-val AccentGradientEnd = Color(0xFF06B6D4)   // 渐变结束 - 青色
-
-val NightBlack = Color(0xFF0F0F1A)
-
-val RedAccent = Color(0xFFF87171) // For "Give Up" etc - 更柔和的红色
-val SuccessGreen = Color(0xFF34D399) // 成功绿
-
-// Surface Colors - 毛玻璃效果配色
-val SurfaceDark = Color(0xFF1E1E32)     // 深色表面
-val SurfaceLight = Color(0xFF2A2A42)    // 浅色表面
-val SurfaceElevated = Color(0xFF363654) // 提升的表面
-
-val TextPrimary = Color(0xFFF8FAFC)   // 纯白文字
-val TextSecondary = Color(0xFF94A3B8) // 灰色次要文字
-val TextMuted = Color(0xFF64748B)     // 弱化文字
-
-// Modern Gradients
-val MainBackgroundGradient = Brush.verticalGradient(
-    colors = listOf(DeepPurple, MidnightBlue, NightBlack)
-)
-
+// ─── Legacy Aliases (for backward compatibility) ──────────────────────────────
+val DeepPurple = AppColors.BgPrimary
+val MidnightBlue = AppColors.BgSecondary
+val RoyalPurple = AppColors.AccentSecondary
+val ElectricBlue = AppColors.AccentPrimary
+val CyberPink = AppColors.Danger
+val NeonCyan = AppColors.AccentTertiary
+val GoldenYellow = AppColors.Warning
+val AccentGradientStart = AppColors.AccentSecondary
+val AccentGradientEnd = AppColors.AccentTertiary
+val NightBlack = AppColors.BgPrimary
+val RedAccent = AppColors.Danger
+val SuccessGreen = AppColors.Success
+val SurfaceDark = AppColors.BgTertiary
+val SurfaceLight = AppColors.BgElevated
+val SurfaceElevated = AppColors.BgElevated
+val TextPrimaryLegacy = AppColors.TextPrimary
+val TextSecondaryLegacy = AppColors.TextSecondary
+val TextMutedLegacy = AppColors.TextMuted
+val MainBackgroundGradient = AppColors.BackgroundGradient
 val CardGradient = Brush.linearGradient(
     colors = listOf(
-        SurfaceElevated.copy(alpha = 0.8f),
-        SurfaceDark.copy(alpha = 0.9f)
+        AppColors.BgElevated.copy(alpha = 0.8f),
+        AppColors.BgTertiary.copy(alpha = 0.9f)
     )
 )
-
-val AccentGradient = Brush.horizontalGradient(
-    colors = listOf(AccentGradientStart, AccentGradientEnd)
-)
-
 val PurpleGradient = Brush.horizontalGradient(
-    colors = listOf(RoyalPurple, ElectricBlue)
+    colors = listOf(AppColors.AccentSecondary, AppColors.AccentPrimary)
 )
-
 val CyberGradient = Brush.horizontalGradient(
-    colors = listOf(CyberPink, NeonCyan)
+    colors = listOf(AppColors.Danger, AppColors.AccentTertiary)
 )
-
-// 向后兼容的别名
-val ForestGreen = DeepPurple
-val SageGreen = RoyalPurple
-val LeafGreen = ElectricBlue
-val LimeAccent = NeonCyan
-val LimeLight = Color(0xFFE0F2FE) // 浅青色
+val ForestGreen = AppColors.BgPrimary
+val SageGreen = AppColors.AccentSecondary
+val LeafGreen = AppColors.AccentPrimary
+val LimeAccent = AppColors.AccentTertiary
+val LimeLight = Color(0xFFE0F2FE)
 val GreenGradient = PurpleGradient
-val LimeGradient = AccentGradient
-
-// Heatmap Colors - 现代渐变
-val HeatmapLevel0 = Color(0xFF1E1E32)
-val HeatmapLevel1 = Color(0xFF4C1D95) // Dark Purple
-val HeatmapLevel2 = Color(0xFF7C3AED) // Medium Purple
-val HeatmapLevel3 = Color(0xFFA78BFA) // Light Purple
-val HeatmapLevel4 = Color(0xFF22D3EE) // Cyan (High Activity)
-
-val RiskHigh = RedAccent
-val RiskMedium = Color(0xFFFBBF24) // Golden Yellow
-val RiskLow = SuccessGreen
+val LimeGradient = AppColors.AccentGradient
+val HeatmapLevel0Legacy = AppColors.HeatmapLevel0
+val HeatmapLevel1Legacy = AppColors.HeatmapLevel1
+val HeatmapLevel2Legacy = AppColors.HeatmapLevel2
+val HeatmapLevel3Legacy = AppColors.HeatmapLevel3
+val HeatmapLevel4Legacy = AppColors.HeatmapLevel4
+val RiskHighLegacy = AppColors.RiskHigh
+val RiskMediumLegacy = AppColors.RiskMedium
+val RiskLowLegacy = AppColors.RiskLow
