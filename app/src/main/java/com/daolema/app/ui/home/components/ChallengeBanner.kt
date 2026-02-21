@@ -61,13 +61,6 @@ fun ChallengeBanner(challenge: Challenge, streakDays: Int) {
             .background(CardBg)
             .border(1.dp, BorderColor, RoundedCornerShape(18.dp))
     ) {
-        // Top accent stripe — solid, no gradient
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .background(accent)
-        )
 
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
 

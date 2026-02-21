@@ -5,31 +5,18 @@
     <string name="nav_history">记录</string>
     <string name="nav_challenge">挑战</string>
     <string name="nav_settings">设置</string>
-    
+
+    <!-- Home -->
     <string name="home_quick_record">快速记录</string>
     <string name="home_details">详细记录</string>
     <string name="home_timer_title">贤者模式</string>
     <string name="home_timer_subtitle">距离上次导管</string>
-    
+
+    <!-- Stats -->
     <string name="stats_week">周</string>
     <string name="stats_month">月</string>
     <string name="stats_year">年</string>
     <string name="stats_all">全部</string>
-    
-    <string name="history_search_hint">搜索备注...</string>
-    <string name="history_empty">暂无导管记录</string>
-    
-    <string name="challenge_active">进行中</string>
-    <string name="challenge_target">目标</string>
-    <string name="challenge_days">天</string>
-    
-    <string name="settings_section_appearance">外观</string>
-    <string name="settings_section_data">数据管理</string>
-    <string name="settings_export_csv">导出 CSV</string>
-    <string name="settings_export_json">导出 JSON (备份)</string>
-    <string name="settings_about">关于</string>
-
-    <!-- Stats -->
     <string name="stats_tab_overview">概览</string>
     <string name="stats_tab_calendar">日历</string>
     <string name="stats_tab_insights">洞察</string>
@@ -40,22 +27,41 @@
     <string name="stats_period_month">本月</string>
     <string name="stats_period_year">全年</string>
     <string name="stats_period_all">全部</string>
-    
-    <!-- Challenge -->
+
+    <!-- History -->
+    <string name="history_search_hint">搜索备注…</string>
+    <string name="history_empty">暂无导管记录</string>
+
+    <!-- Challenge — screen & banner -->
+    <string name="challenge_screen_title">开始戒色</string>
+    <string name="challenge_active">进行中</string>
+    <string name="challenge_target">目标</string>
+    <string name="challenge_days">天</string>
     <string name="challenge_target_days">目标 %d 天</string>
+    <string name="challenge_target_label">目标天数</string>
     <string name="challenge_day_n">第 %d 天</string>
     <string name="challenge_days_left">剩余 %d 天</string>
-    <string name="challenge_create_title">发起新挑战</string>
-    <string name="challenge_create_custom">自定义</string>
+    <string name="challenge_name_suffix">天挑战</string>
+
+    <!-- Challenge — create -->
+    <string name="challenge_create_title">发起新的戒色挑战</string>
+    <string name="challenge_create_subtitle">选择一个戒色目标天数</string>
+    <string name="challenge_create_custom">自定义天数</string>
+    <string name="challenge_start">开始挑战</string>
+
+    <!-- Challenge — actions & states -->
     <string name="challenge_give_up">放弃挑战</string>
     <string name="challenge_give_up_title">放弃当前挑战？</string>
     <string name="challenge_give_up_message">放弃后，当前进度将丢失。确定要放弃吗？</string>
+    <string name="challenge_claim_reward">🏆 领取奖励</string>
+    <string name="challenge_completed">完成</string>
+    <string name="challenge_failed">未完成</string>
     <string name="challenge_past">历史挑战</string>
-    
-    <!-- General Actions -->
+
+    <!-- General actions -->
     <string name="confirm">确定</string>
     <string name="cancel">取消</string>
-    
+
     <!-- Achievements -->
     <string name="ach_beginner_title">初入定境</string>
     <string name="ach_beginner_desc">连续 3 天保持清醒</string>
@@ -67,29 +73,32 @@
     <string name="ach_master_desc">连续 90 天保持清醒</string>
     <string name="ach_legend_title">天人合一</string>
     <string name="ach_legend_desc">连续 365 天保持清醒</string>
-    
     <string name="ach_count_10_title">记录达人</string>
     <string name="ach_count_10_desc">累计记录 10 次</string>
     <string name="ach_count_50_title">数据控</string>
     <string name="ach_count_50_desc">累计记录 50 次</string>
     <string name="ach_count_100_title">百次记录</string>
     <string name="ach_count_100_desc">累计记录 100 次</string>
-    
     <string name="ach_night_owl_title">夜猫子</string>
-    <string name="ach_night_owl_desc">在深夜 (0点-4点) 导管</string>
+    <string name="ach_night_owl_desc">在深夜 (0点–4点) 导管</string>
     <string name="ach_morning_glory_title">晨间运动</string>
-    <string name="ach_morning_glory_desc">在清晨 (5点-9点) 导管</string>
+    <string name="ach_morning_glory_desc">在清晨 (5点–9点) 导管</string>
     <string name="ach_speedrunner_title">速通玩家</string>
     <string name="ach_speedrunner_desc">单次导管时间小于 5 分钟</string>
     <string name="ach_marathon_title">马拉松</string>
     <string name="ach_marathon_desc">单次导管时间超过 30 分钟</string>
     <string name="ach_daily_driver_title">每日必修</string>
     <string name="ach_daily_driver_desc">连续 3 天都有导管记录</string>
-    
-    <!-- Settings Details -->
+
+    <!-- Settings -->
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_data">数据管理</string>
     <string name="settings_theme_title">主题风格</string>
     <string name="settings_theme_dark">暗色模式</string>
     <string name="settings_export_title">数据导出</string>
     <string name="settings_export_desc">将数据导出为 CSV 或 JSON</string>
+    <string name="settings_export_csv">导出 CSV</string>
+    <string name="settings_export_json">导出 JSON (备份)</string>
     <string name="settings_clear_data">清除所有数据</string>
+    <string name="settings_about">关于</string>
 </resources>

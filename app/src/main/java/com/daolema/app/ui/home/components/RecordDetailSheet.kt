@@ -116,7 +116,7 @@ fun RecordDetailSheet(
             }
 
             // ── Duration ───────────────────────────────────────────────────
-            SheetSection(label = "时长") {
+            SheetSection(label = "导管时长") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
