@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -26,15 +27,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daolema.app.R
+import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.settings.components.*
 import com.daolema.app.ui.theme.appColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel = hiltViewModel(),
+    innerPadding: PaddingValues = PaddingValues(0.dp)
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val colors = appColors()
+    val listState = rememberLazyListState()
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     var showAboutDialog by remember { mutableStateOf(false) }
     var showExportFormatDialog by remember { mutableStateOf(false) }
@@ -109,44 +116,40 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         )
     }
 
-    Scaffold(
-        containerColor = colors.bgPrimary,
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = 88.dp)
-            ) { data ->
-                Snackbar(
-                    snackbarData = data,
-                    containerColor = colors.bgElevated,
-                    contentColor = colors.textPrimary
-                )
-            }
-        }
-    ) { padding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bgPrimary)
+    ) {
         Box(
             modifier = Modifier
+                .size(280.dp)
+                .offset(x = 100.dp, y = (-80).dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(colors.accentSecondary.copy(alpha = 0.12f), Color.Transparent)
+                    ),
+                    CircleShape
+                )
+        )
+
+        Column(
+            modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(innerPadding)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(280.dp)
-                    .offset(x = 100.dp, y = (-80).dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(colors.accentSecondary.copy(alpha = 0.12f), Color.Transparent)
-                        ),
-                        CircleShape
-                    )
+            CollapsibleTopBar(
+                title = stringResource(R.string.nav_settings),
+                subtitle = "个性化你的使用体验",
+                isCollapsed = isScrolled,
+                modifier = Modifier.statusBarsPadding()
             )
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                item { SettingsHeader() }
-
                 item {
                     SettingsSection(title = "外观") {
                         SettingsClickableItem(
@@ -255,31 +258,19 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 item { AppVersionBadge() }
             }
         }
-    }
-}
 
-@Composable
-private fun SettingsHeader() {
-    val colors = appColors()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 20.dp, bottom = 16.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.nav_settings),
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = colors.textPrimary,
-            letterSpacing = (-0.5).sp
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "个性化你的使用体验",
-            fontSize = 13.sp,
-            color = colors.textSecondary
-        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 88.dp)
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                containerColor = colors.bgElevated,
+                contentColor = colors.textPrimary
+            )
+        }
     }
 }
 

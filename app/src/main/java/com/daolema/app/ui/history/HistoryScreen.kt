@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.data.db.entity.Record
+import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.components.InfoChip
 import com.daolema.app.ui.components.MoodIndicator
 import com.daolema.app.ui.components.TagChip
@@ -41,7 +42,10 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
+fun HistoryScreen(
+    viewModel: HistoryViewModel = hiltViewModel(),
+    innerPadding: PaddingValues = PaddingValues(0.dp)
+) {
     val uiState by viewModel.uiState.collectAsState()
     val colors = appColors()
     val listState = rememberLazyListState()
@@ -68,8 +72,17 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
                 )
         )
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            AnimatedTopBar(isScrolled = isScrolled)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            CollapsibleTopBar(
+                title = "导管记录",
+                subtitle = "记录每一次的状态与感受",
+                isCollapsed = isScrolled,
+                modifier = Modifier.statusBarsPadding()
+            )
 
             SearchBar(
                 query = uiState.searchQuery,
@@ -106,51 +119,6 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
                     }
                 }
                 item { Spacer(Modifier.height(32.dp)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AnimatedTopBar(isScrolled: Boolean) {
-    val colors = appColors()
-    val headerHeight by animateDpAsState(
-        targetValue = if (isScrolled) 56.dp else 96.dp,
-        animationSpec = tween(300, easing = EaseInOutCubic),
-        label = "header_height"
-    )
-    val titleSize by animateFloatAsState(
-        targetValue = if (isScrolled) 18f else 28f,
-        animationSpec = tween(300),
-        label = "title_size"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(headerHeight)
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Column {
-            Text(
-                text = "导管记录",
-                fontSize = titleSize.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary,
-                letterSpacing = (-0.5).sp
-            )
-            AnimatedVisibility(
-                visible = !isScrolled,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Text(
-                    text = "记录每一次的状态与感受",
-                    fontSize = 13.sp,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
             }
         }
     }

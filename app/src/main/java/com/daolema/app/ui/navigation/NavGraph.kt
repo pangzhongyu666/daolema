@@ -58,40 +58,31 @@ val appScreens = listOf(
 )
 
 @Composable
-fun AppNavGraph(navController: NavHostController) {
+fun AppNavGraph(
+    navController: NavHostController,
+    innerPadding: PaddingValues = PaddingValues(0.dp)
+) {
     NavHost(
         navController = navController,
         startDestination = Screen.Home.route,
         enterTransition = {
-            fadeIn(animationSpec = tween(220)) + slideInHorizontally(
-                initialOffsetX = { 60 },
-                animationSpec = tween(220)
-            )
+            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))
         },
         exitTransition = {
-            fadeOut(animationSpec = tween(150)) + slideOutHorizontally(
-                targetOffsetX = { -60 },
-                animationSpec = tween(150)
-            )
+            fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing))
         },
         popEnterTransition = {
-            fadeIn(animationSpec = tween(220)) + slideInHorizontally(
-                initialOffsetX = { -60 },
-                animationSpec = tween(220)
-            )
+            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))
         },
         popExitTransition = {
-            fadeOut(animationSpec = tween(150)) + slideOutHorizontally(
-                targetOffsetX = { 60 },
-                animationSpec = tween(150)
-            )
+            fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing))
         }
     ) {
-        composable(Screen.Home.route) { HomeScreen() }
-        composable(Screen.Challenge.route) { ChallengeScreen() }
-        composable(Screen.Stats.route) { StatsScreen() }
-        composable(Screen.History.route) { HistoryScreen() }
-        composable(Screen.Settings.route) { SettingsScreen() }
+        composable(Screen.Home.route) { HomeScreen(innerPadding = innerPadding) }
+        composable(Screen.Challenge.route) { ChallengeScreen(innerPadding = innerPadding) }
+        composable(Screen.Stats.route) { StatsScreen(innerPadding = innerPadding) }
+        composable(Screen.History.route) { HistoryScreen(innerPadding = innerPadding) }
+        composable(Screen.Settings.route) { SettingsScreen(innerPadding = innerPadding) }
     }
 }
 

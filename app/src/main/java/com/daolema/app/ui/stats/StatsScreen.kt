@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,15 +30,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.domain.model.StatsPeriod
 import com.daolema.app.domain.model.StatsResult
+import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.stats.components.*
 import com.daolema.app.ui.theme.appColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
+fun StatsScreen(
+    viewModel: StatsViewModel = hiltViewModel(),
+    innerPadding: PaddingValues = PaddingValues(0.dp)
+) {
     val uiState by viewModel.uiState.collectAsState()
     val colors = appColors()
     var currentTabIndex by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     Box(
         modifier = Modifier
@@ -68,8 +75,17 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 )
         )
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            StatsHeader()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            CollapsibleTopBar(
+                title = "数据统计",
+                subtitle = "洞察你的导管规律",
+                isCollapsed = isScrolled,
+                modifier = Modifier.statusBarsPadding()
+            )
 
             StatsTabRow(
                 selectedTab = currentTabIndex,
@@ -92,6 +108,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 label = "tab_content"
             ) { tabIndex ->
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(bottom = 40.dp)
@@ -117,31 +134,6 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun StatsHeader() {
-    val colors = appColors()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 20.dp, bottom = 8.dp)
-    ) {
-        Text(
-            text = "数据统计",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = colors.textPrimary,
-            letterSpacing = (-0.5).sp
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "洞察你的导管规律",
-            fontSize = 13.sp,
-            color = colors.textSecondary
-        )
     }
 }
 

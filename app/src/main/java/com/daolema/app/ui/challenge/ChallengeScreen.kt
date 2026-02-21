@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.data.db.entity.Challenge
+import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.home.components.ChallengeBanner
 import com.daolema.app.ui.theme.appColors
 import java.text.SimpleDateFormat
@@ -33,10 +35,15 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
+fun ChallengeScreen(
+    viewModel: ChallengeViewModel = hiltViewModel(),
+    innerPadding: PaddingValues = PaddingValues(0.dp)
+) {
     val uiState by viewModel.uiState.collectAsState()
     val colors = appColors()
     var showGiveUpDialog by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     if (uiState.showCreateDialog) {
         CreateChallengeDialog(
@@ -52,56 +59,55 @@ fun ChallengeScreen(viewModel: ChallengeViewModel = hiltViewModel()) {
         )
     }
 
-    Scaffold(
-        containerColor = colors.bgPrimary,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.challenge_screen_title),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
-                        letterSpacing = (-0.02).sp,
-                        color = colors.textPrimary
-                    )
-                },
-                windowInsets = WindowInsets(0.dp),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
-        }
-    ) { padding ->
-        LazyColumn(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bgPrimary)
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 88.dp)
+                .padding(innerPadding)
         ) {
-            item {
-                if (uiState.activeChallenge != null) {
-                    ActiveChallengeSection(
-                        challenge = uiState.activeChallenge!!,
-                        streakDays = uiState.currentStreakDays,
-                        onGiveUp = { showGiveUpDialog = true },
-                        onComplete = viewModel::completeChallenge
-                    )
-                } else {
-                    CreateChallengeCard(
-                        onQuickCreate = viewModel::createChallenge,
-                        onCustomCreate = viewModel::showCreateDialog
-                    )
-                }
-            }
+            CollapsibleTopBar(
+                title = stringResource(R.string.challenge_screen_title),
+                subtitle = "设定目标，挑战自我",
+                isCollapsed = isScrolled,
+                modifier = Modifier.statusBarsPadding()
+            )
 
-            if (uiState.pastChallenges.isNotEmpty()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
                 item {
-                    SectionLabel(
-                        text = stringResource(R.string.challenge_past),
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
+                    if (uiState.activeChallenge != null) {
+                        ActiveChallengeSection(
+                            challenge = uiState.activeChallenge!!,
+                            streakDays = uiState.currentStreakDays,
+                            onGiveUp = { showGiveUpDialog = true },
+                            onComplete = viewModel::completeChallenge
+                        )
+                    } else {
+                        CreateChallengeCard(
+                            onQuickCreate = viewModel::createChallenge,
+                            onCustomCreate = viewModel::showCreateDialog
+                        )
+                    }
                 }
-                items(uiState.pastChallenges) { challenge ->
-                    PastChallengeItem(challenge = challenge)
+
+                if (uiState.pastChallenges.isNotEmpty()) {
+                    item {
+                        SectionLabel(
+                            text = stringResource(R.string.challenge_past),
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+                    items(uiState.pastChallenges) { challenge ->
+                        PastChallengeItem(challenge = challenge)
+                    }
                 }
             }
         }

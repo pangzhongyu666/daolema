@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
@@ -22,16 +23,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
+import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.home.components.*
 import com.daolema.app.ui.theme.appColors
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    viewModel: HomeViewModel = hiltViewModel(),
+    innerPadding: PaddingValues = PaddingValues(0.dp)
+) {
     val uiState by viewModel.uiState.collectAsState()
     val colors = appColors()
     var showConfetti by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     LaunchedEffect(uiState.newAchievements) {
         if (uiState.newAchievements.isNotEmpty()) {
@@ -64,31 +71,29 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             .fillMaxSize()
             .background(brush = colors.backgroundGradient)
     ) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            topBar = { HomeTopBar() }
-        ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            CollapsibleTopBar(
+                title = stringResource(R.string.app_name),
+                subtitle = "坚持每一天，改变从现在开始",
+                isCollapsed = isScrolled,
+                modifier = Modifier.statusBarsPadding()
+            )
+
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 88.dp)
+                contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                item { StreakTimerCard(streak = uiState.streak) }
+                item { StreakTimerCard(streak = uiState.streak, challenge = uiState.activeChallenge) }
 
                 uiState.risk?.let { risk ->
                     if (risk.isCurrentHourRisky) {
                         item { RiskBanner(risk = risk) }
-                    }
-                }
-
-                uiState.activeChallenge?.let { ch ->
-                    item {
-                        ChallengeBanner(
-                            challenge = ch,
-                            streakDays = uiState.streak.currentDays
-                        )
                     }
                 }
 
@@ -112,27 +117,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             ConfettiAnimation()
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeTopBar() {
-    val colors = appColors()
-    TopAppBar(
-        title = {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 24.sp,
-                    letterSpacing = (-0.02).sp
-                ),
-                color = colors.textPrimary
-            )
-        },
-        windowInsets = WindowInsets(0.dp),
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-    )
 }
 
 @Composable
