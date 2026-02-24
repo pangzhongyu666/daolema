@@ -9,13 +9,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.daolema.app.R
 import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.home.components.*
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 import kotlinx.coroutines.delay
 
@@ -86,8 +87,8 @@ fun HomeScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+                contentPadding = PaddingValues(bottom = DesignTokens.Spacing.xxl)
             ) {
                 item { StreakTimerCard(streak = uiState.streak, challenge = uiState.activeChallenge) }
 
@@ -97,90 +98,60 @@ fun HomeScreen(
                     }
                 }
 
-                item { ActionButtonRow(onQuick = viewModel::quickRecord, onDetail = viewModel::showDetailSheet) }
+                item { RecordButton(onClick = viewModel::showDetailSheet) }
 
                 if (uiState.recentRecords.isNotEmpty()) {
-                    item { SectionHeader(title = "最近导管记录") }
-                    items(uiState.recentRecords.take(3)) { record ->
+                    item { SectionHeader(title = "最近记录") }
+                    items(
+                        items = uiState.recentRecords.take(3),
+                        key = { record -> record.id }
+                    ) { record ->
                         RecentRecordItem(record = record)
                     }
                 }
             }
         }
-
-        AnimatedVisibility(
-            visible = showConfetti,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            ConfettiAnimation()
-        }
     }
 }
 
 @Composable
-private fun ActionButtonRow(onQuick: () -> Unit, onDetail: () -> Unit) {
+private fun RecordButton(onClick: () -> Unit) {
     val colors = appColors()
-    Row(
+    
+    Button(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = DesignTokens.Spacing.lg)
+            .height(DesignTokens.ButtonHeight.xl),
+        shape = RoundedCornerShape(DesignTokens.Radius.lg),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = Color.White
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+        contentPadding = PaddingValues(0.dp)
     ) {
-        Button(
-            onClick = onQuick,
+        Box(
             modifier = Modifier
-                .weight(1f)
-                .height(58.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = Color.White
-            ),
-            contentPadding = PaddingValues(0.dp),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                .fillMaxSize()
+                .background(brush = colors.primaryGradient, shape = RoundedCornerShape(DesignTokens.Radius.lg)),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(brush = colors.primaryGradient, shape = RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.home_quick_record),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(DesignTokens.IconSize.md), tint = Color.White)
+                Spacer(Modifier.width(DesignTokens.Spacing.sm))
+                Text(
+                    "记录一次",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    letterSpacing = 0.3.sp
+                )
             }
-        }
-
-        OutlinedButton(
-            onClick = onDetail,
-            modifier = Modifier
-                .weight(1f)
-                .height(58.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = colors.accentPrimary.copy(alpha = 0.07f),
-                contentColor = colors.accentPrimary
-            ),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.accentPrimary.copy(0.35f))
-        ) {
-            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                stringResource(R.string.home_details),
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
-            )
         }
     }
 }
@@ -196,6 +167,6 @@ private fun SectionHeader(title: String) {
             letterSpacing = 0.1.sp
         ),
         color = colors.textMuted,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        modifier = Modifier.padding(horizontal = DesignTokens.Spacing.xxl, vertical = DesignTokens.Spacing.xs)
     )
 }

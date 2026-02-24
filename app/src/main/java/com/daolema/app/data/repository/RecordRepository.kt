@@ -1,6 +1,7 @@
 package com.daolema.app.data.repository
 
 import com.daolema.app.data.db.dao.HourCount
+import com.daolema.app.data.db.dao.MoodCount
 import com.daolema.app.data.db.dao.RecordDao
 import com.daolema.app.data.db.dao.StreakDao
 import com.daolema.app.data.db.entity.Record
@@ -53,6 +54,8 @@ class RecordRepository @Inject constructor(
     suspend fun avgDuration(): Float? = recordDao.avgDuration()
 
     suspend fun avgMood(): Float? = recordDao.avgMood()
+
+    suspend fun getMoodDistribution(): List<MoodCount> = recordDao.getMoodDistribution()
 
     suspend fun getHourlyDistribution(): List<HourCount> = recordDao.getHourlyDistribution()
 

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 data class HourCount(val hour: Int, val count: Int)
 data class DayCount(val date: String, val count: Int)
 data class WeekCount(val week: String, val count: Int)
+data class MoodCount(val mood: Int, val count: Int)
 
 @Dao
 interface RecordDao {
@@ -99,6 +100,10 @@ interface RecordDao {
     // Average mood
     @Query("SELECT AVG(mood) FROM records WHERE mood IS NOT NULL")
     suspend fun avgMood(): Float?
+
+    // Mood distribution
+    @Query("SELECT mood, COUNT(*) AS count FROM records WHERE mood IS NOT NULL GROUP BY mood ORDER BY mood")
+    suspend fun getMoodDistribution(): List<MoodCount>
 
     @Query("DELETE FROM records")
     suspend fun deleteAll()

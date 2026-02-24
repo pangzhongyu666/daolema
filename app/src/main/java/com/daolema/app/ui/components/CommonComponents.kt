@@ -5,6 +5,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,20 +26,52 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    elevation: Dp = DesignTokens.Elevation.sm,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && onClick != null) 0.98f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "card_scale"
+    )
+    
     val cardModifier = modifier
-        .clip(RoundedCornerShape(18.dp))
+        .scale(scale)
+        .shadow(
+            elevation = elevation,
+            shape = RoundedCornerShape(DesignTokens.Radius.lg),
+            spotColor = colors.accentPrimary.copy(alpha = 0.08f)
+        )
+        .clip(RoundedCornerShape(DesignTokens.Radius.lg))
         .background(colors.bgSecondary)
-        .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp))
-        .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+        .border(
+            width = 1.dp,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    colors.borderDefault.copy(alpha = 0.6f),
+                    colors.borderSubtle.copy(alpha = 0.3f)
+                )
+            ),
+            shape = RoundedCornerShape(DesignTokens.Radius.lg)
+        )
+        .then(
+            if (onClick != null) {
+                Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) { onClick() }
+            } else Modifier
+        )
 
     Column(
         modifier = cardModifier,
@@ -48,28 +84,65 @@ fun AppPrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    icon: ImageVector? = null
 ) {
     val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    
+    val scale by animateFloatAsState(
+        targetValue = when {
+            !enabled -> 1f
+            isPressed -> 0.96f
+            else -> 1f
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "button_scale"
+    )
+
     val bgModifier = if (enabled) {
-        Modifier.background(brush = colors.primaryGradient, shape = RoundedCornerShape(18.dp))
+        Modifier.background(
+            brush = colors.primaryGradient,
+            shape = RoundedCornerShape(DesignTokens.Radius.lg)
+        )
     } else {
-        Modifier.background(colors.textDisabled, shape = RoundedCornerShape(18.dp))
+        Modifier.background(
+            color = colors.textDisabled,
+            shape = RoundedCornerShape(DesignTokens.Radius.lg)
+        )
     }
 
-    Box(
+    Row(
         modifier = modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(DesignTokens.ButtonHeight.lg)
+            .scale(scale)
+            .clip(RoundedCornerShape(DesignTokens.Radius.lg))
             .then(bgModifier)
-            .clickable(enabled = enabled) { onClick() },
-        contentAlignment = Alignment.Center
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null
+            ) { onClick() }
+            .padding(horizontal = DesignTokens.Spacing.xl),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(DesignTokens.IconSize.sm),
+                tint = Color.White
+            )
+            Spacer(Modifier.width(DesignTokens.Spacing.sm))
+        }
         Text(
             text = text,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = Color.White,
+            letterSpacing = 0.3.sp
         )
     }
 }
@@ -82,30 +155,50 @@ fun AppSecondaryButton(
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
-    Box(
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "button_scale"
+    )
+
+    Row(
         modifier = modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.accentPrimary.copy(alpha = 0.07f))
-            .border(1.5.dp, colors.accentPrimary.copy(0.35f), RoundedCornerShape(18.dp))
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.accentPrimary)
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(
-                text = text,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = colors.accentPrimary
+            .height(DesignTokens.ButtonHeight.lg)
+            .scale(scale)
+            .clip(RoundedCornerShape(DesignTokens.Radius.lg))
+            .background(colors.accentPrimary.copy(alpha = 0.08f))
+            .border(
+                width = 1.5.dp,
+                color = colors.accentPrimary.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(DesignTokens.Radius.lg)
             )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) { onClick() }
+            .padding(horizontal = DesignTokens.Spacing.xl),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(DesignTokens.IconSize.sm),
+                tint = colors.accentPrimary
+            )
+            Spacer(Modifier.width(DesignTokens.Spacing.sm))
         }
+        Text(
+            text = text,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = colors.accentPrimary,
+            letterSpacing = 0.2.sp
+        )
     }
 }
 
@@ -116,20 +209,93 @@ fun AppDangerButton(
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "button_scale"
+    )
+
     Box(
         modifier = modifier
-            .height(50.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.danger.copy(alpha = 0.08f))
-            .border(1.dp, colors.danger.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
-            .clickable { onClick() },
+            .height(DesignTokens.ButtonHeight.md)
+            .scale(scale)
+            .clip(RoundedCornerShape(DesignTokens.Radius.md))
+            .background(colors.danger.copy(alpha = 0.1f))
+            .border(
+                width = 1.dp,
+                color = colors.danger.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(DesignTokens.Radius.md)
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.5.sp,
-            color = colors.danger
+            color = colors.danger,
+            letterSpacing = 0.2.sp
+        )
+    }
+}
+
+@Composable
+fun AppSuccessButton(
+    text: String,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "button_scale"
+    )
+
+    Row(
+        modifier = modifier
+            .height(DesignTokens.ButtonHeight.md)
+            .scale(scale)
+            .clip(RoundedCornerShape(DesignTokens.Radius.md))
+            .background(colors.success.copy(alpha = 0.12f))
+            .border(
+                width = 1.dp,
+                color = colors.success.copy(alpha = 0.28f),
+                shape = RoundedCornerShape(DesignTokens.Radius.md)
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) { onClick() }
+            .padding(horizontal = DesignTokens.Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(DesignTokens.IconSize.xs),
+                tint = colors.success
+            )
+            Spacer(Modifier.width(DesignTokens.Spacing.sm))
+        }
+        Text(
+            text = text,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = colors.success,
+            letterSpacing = 0.2.sp
         )
     }
 }
@@ -137,7 +303,7 @@ fun AppDangerButton(
 @Composable
 fun MoodIndicator(
     mood: Int,
-    size: Dp = 24.dp,
+    size: Dp = DesignTokens.IconSize.lg,
     showLabel: Boolean = false
 ) {
     val colors = appColors()
@@ -152,7 +318,7 @@ fun MoodIndicator(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
     ) {
         Box(
             modifier = Modifier
@@ -180,7 +346,8 @@ fun MoodIndicator(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = color
+                color = color,
+                letterSpacing = 0.3.sp
             )
         }
     }
@@ -201,11 +368,11 @@ fun RiskIndicator(
 
     Row(
         modifier = Modifier
-            .background(color.copy(0.15f), RoundedCornerShape(20.dp))
-            .border(1.dp, color.copy(0.25f), RoundedCornerShape(20.dp))
-            .padding(horizontal = 10.dp, vertical = 3.dp),
+            .background(color.copy(0.15f), RoundedCornerShape(DesignTokens.Radius.full))
+            .border(1.dp, color.copy(0.25f), RoundedCornerShape(DesignTokens.Radius.full))
+            .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
     ) {
         Box(
             modifier = Modifier
@@ -253,16 +420,17 @@ fun StatusBadge(
 
     Box(
         modifier = Modifier
-            .background(bgColor, RoundedCornerShape(7.dp))
-            .border(1.dp, borderColor, RoundedCornerShape(7.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .background(bgColor, RoundedCornerShape(DesignTokens.Radius.xs))
+            .border(1.dp, borderColor, RoundedCornerShape(DesignTokens.Radius.xs))
+            .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = textColor
+            color = textColor,
+            letterSpacing = 0.5.sp
         )
     }
 }
@@ -279,7 +447,7 @@ fun SectionHeader(
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.1.sp,
         color = colors.textMuted,
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        modifier = modifier.padding(horizontal = DesignTokens.Spacing.xxl, vertical = DesignTokens.Spacing.xs)
     )
 }
 
@@ -287,7 +455,7 @@ fun SectionHeader(
 fun AchievementIcon(
     isUnlocked: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp
+    size: Dp = DesignTokens.IconSize.xl
 ) {
     val colors = appColors()
     Box(
@@ -345,25 +513,39 @@ fun TagChip(
         animationSpec = tween(200),
         label = "chip_text"
     )
+    
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "chip_scale"
+    )
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .scale(scale)
+            .clip(RoundedCornerShape(DesignTokens.Radius.full))
             .background(bgColor)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable { onClick() }
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null
+                    ) { onClick() }
                 } else {
                     Modifier
                 }
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = DesignTokens.Spacing.xl, vertical = DesignTokens.Spacing.md),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             color = textColor,
             fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            letterSpacing = 0.2.sp
         )
     }
 }
@@ -377,23 +559,77 @@ fun InfoChip(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(DesignTokens.Radius.xs))
             .background(color.copy(alpha = 0.08f))
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .padding(horizontal = DesignTokens.Spacing.sm, vertical = DesignTokens.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            icon,
+            imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(11.dp),
+            modifier = Modifier.size(DesignTokens.IconSize.xs),
             tint = color
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(DesignTokens.Spacing.xs))
         Text(
             text = text,
             fontSize = 11.sp,
             color = color,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.2.sp
         )
     }
+}
+
+@Composable
+fun AppIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color? = null
+) {
+    val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.9f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "icon_button_scale"
+    )
+
+    Box(
+        modifier = modifier
+            .size(DesignTokens.TouchTarget.min)
+            .scale(scale)
+            .clip(CircleShape)
+            .background(colors.bgTertiary.copy(alpha = 0.5f))
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null
+            ) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(DesignTokens.IconSize.lg),
+            tint = tint ?: colors.textSecondary
+        )
+    }
+}
+
+@Composable
+fun AppDivider(
+    modifier: Modifier = Modifier
+) {
+    val colors = appColors()
+    HorizontalDivider(
+        modifier = modifier,
+        color = colors.borderDefault.copy(alpha = 0.5f),
+        thickness = 0.8.dp
+    )
 }

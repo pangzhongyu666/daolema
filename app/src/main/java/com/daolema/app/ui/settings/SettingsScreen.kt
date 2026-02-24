@@ -1,14 +1,19 @@
 package com.daolema.app.ui.settings
 
+import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -16,283 +21,455 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.daolema.app.R
 import com.daolema.app.ui.components.CollapsibleTopBar
-import com.daolema.app.ui.settings.components.*
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel = hiltViewModel(),
-    innerPadding: PaddingValues = PaddingValues(0.dp)
+    innerPadding: PaddingValues = PaddingValues(0.dp),
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val colors = appColors()
-    val listState = rememberLazyListState()
-    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-
-    var showAboutDialog by remember { mutableStateOf(false) }
-    var showExportFormatDialog by remember { mutableStateOf(false) }
-    var showClearDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
-    var selectedExportFormat by remember { mutableStateOf("json") }
-
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    
+    var showClearConfirm by remember { mutableStateOf(false) }
+    var showExportResult by remember { mutableStateOf<String?>(null) }
+    
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri: Uri? ->
-        uri?.let { viewModel.exportData(it, selectedExportFormat) }
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let { viewModel.exportData(it, "json") }
     }
-
+    
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
+    ) { uri ->
         uri?.let { viewModel.importData(it) }
     }
-
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    LaunchedEffect(uiState.exportResult) {
-        uiState.exportResult?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearExportResult()
-        }
+    
+    LaunchedEffect(uiState.exportResult, uiState.importResult) {
+        showExportResult = uiState.exportResult ?: uiState.importResult
     }
-
-    LaunchedEffect(uiState.importResult) {
-        uiState.importResult?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearImportResult()
-        }
-    }
-
-    if (showAboutDialog) {
-        AboutDialog(onDismiss = { showAboutDialog = false })
-    }
-
-    if (showExportFormatDialog) {
-        ExportFormatDialog(
-            onDismiss = { showExportFormatDialog = false },
-            onConfirm = { format ->
-                selectedExportFormat = format
-                val extension = if (format == "csv") "csv" else "json"
-                val fileName = "daolema_export_${System.currentTimeMillis()}.$extension"
-                exportLauncher.launch(fileName)
-                showExportFormatDialog = false
-            }
-        )
-    }
-
-    if (showClearDialog) {
-        ClearDataDialog(
-            onDismiss = { showClearDialog = false },
-            onConfirm = {
-                viewModel.clearAllData()
-                showClearDialog = false
+    
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text("清除所有数据") },
+            text = { 
+                Text("确定要清除所有数据吗？此操作无法撤销，包括所有记录、连续天数、成就和挑战数据都将被删除。") 
             },
-            isClearing = uiState.isClearing
-        )
-    }
-
-    if (showThemeDialog) {
-        ThemeSelectionDialog(
-            currentTheme = uiState.darkMode,
-            onDismiss = { showThemeDialog = false },
-            onConfirm = { mode ->
-                viewModel.setDarkMode(mode)
-                showThemeDialog = false
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearAllData()
+                        showClearConfirm = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.danger)
+                ) {
+                    Text("清除")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text("取消")
+                }
             }
         )
     }
-
-    Box(
+    
+    if (showExportResult != null) {
+        AlertDialog(
+            onDismissRequest = { 
+                showExportResult = null
+                viewModel.clearExportResult()
+                viewModel.clearImportResult()
+            },
+            title = { Text("操作结果") },
+            text = { Text(showExportResult ?: "") },
+            confirmButton = {
+                TextButton(onClick = { 
+                    showExportResult = null
+                    viewModel.clearExportResult()
+                    viewModel.clearImportResult()
+                }) {
+                    Text("确定")
+                }
+            }
+        )
+    }
+    
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bgPrimary)
+            .padding(innerPadding)
+            .background(brush = colors.backgroundGradient)
     ) {
-        Box(
-            modifier = Modifier
-                .size(280.dp)
-                .offset(x = 100.dp, y = (-80).dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(colors.accentSecondary.copy(alpha = 0.12f), Color.Transparent)
-                    ),
-                    CircleShape
-                )
+        CollapsibleTopBar(
+            title = "设置",
+            subtitle = "个性化你的体验",
+            isCollapsed = false,
+            modifier = Modifier.statusBarsPadding()
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+            contentPadding = PaddingValues(
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                bottom = DesignTokens.Spacing.xxl
+            )
         ) {
-            CollapsibleTopBar(
-                title = stringResource(R.string.nav_settings),
-                subtitle = "个性化你的使用体验",
-                isCollapsed = isScrolled,
-                modifier = Modifier.statusBarsPadding()
-            )
-
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp)
-            ) {
-                item {
-                    SettingsSection(title = "外观") {
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.Palette,
-                            title = "主题模式",
-                            subtitle = when (uiState.darkMode) {
-                                "light" -> "浅色模式"
-                                "dark" -> "深色模式"
-                                else -> "跟随系统"
-                            },
-                            onClick = { showThemeDialog = true }
-                        )
+            item { ProfileSection() }
+            
+            item { SettingsSection(title = "通知设置") {
+                SettingItem(
+                    icon = Icons.Rounded.Notifications,
+                    title = "每日摘要",
+                    subtitle = "每日记录提醒",
+                    trailing = { 
+                        TrailingToggle(
+                            checked = uiState.isDailySummaryEnabled, 
+                            onCheckedChange = { viewModel.setDailySummaryEnabled(it) }
+                        ) 
                     }
-                }
-
-                item {
-                    SettingsSection(title = "提醒") {
-                        SettingsToggleItem(
-                            icon = Icons.Rounded.Notifications,
-                            title = "每日提醒",
-                            subtitle = "开启每日总结提醒",
-                            checked = uiState.isDailySummaryEnabled,
-                            onCheckedChange = viewModel::setDailySummaryEnabled
-                        )
-                        SettingsToggleItem(
-                            icon = Icons.Rounded.Warning,
-                            title = "目标提醒",
-                            subtitle = "接近目标时发出提醒",
+                )
+                SettingItem(
+                    icon = Icons.Rounded.Warning,
+                    title = "目标警告",
+                    subtitle = "接近目标时提醒",
+                    trailing = { 
+                        TrailingToggle(
                             checked = uiState.isGoalWarningEnabled,
-                            onCheckedChange = viewModel::setGoalWarningEnabled
-                        )
-                        SettingsToggleItem(
-                            icon = Icons.Rounded.Timer,
-                            title = "风险提醒",
-                            subtitle = "高风险时段发出提醒",
+                            onCheckedChange = { viewModel.setGoalWarningEnabled(it) }
+                        ) 
+                    }
+                )
+                SettingItem(
+                    icon = Icons.Rounded.PriorityHigh,
+                    title = "风险提醒",
+                    subtitle = "高风险时段提醒",
+                    trailing = { 
+                        TrailingToggle(
                             checked = uiState.isRiskAlertEnabled,
-                            onCheckedChange = viewModel::setRiskAlertEnabled
-                        )
+                            onCheckedChange = { viewModel.setRiskAlertEnabled(it) }
+                        ) 
                     }
-                }
-
-                item {
-                    SettingsSection(title = stringResource(R.string.settings_section_data)) {
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.CloudUpload,
-                            title = stringResource(R.string.settings_export_title),
-                            subtitle = stringResource(R.string.settings_export_desc),
-                            onClick = { showExportFormatDialog = true }
-                        )
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.CloudDownload,
-                            title = "导入数据",
-                            subtitle = "从JSON或CSV文件导入",
-                            onClick = {
-                                importLauncher.launch(arrayOf("*/*"))
-                            }
-                        )
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.DeleteForever,
-                            title = stringResource(R.string.settings_clear_data),
-                            subtitle = "删除所有数据",
-                            isDestructive = true,
-                            onClick = { showClearDialog = true }
-                        )
+                )
+            }}
+            
+            item { SettingsSection(title = "外观") {
+                SettingItem(
+                    icon = Icons.Rounded.DarkMode,
+                    title = "主题",
+                    subtitle = when(uiState.darkMode) {
+                        "dark" -> "始终深色"
+                        "light" -> "始终浅色"
+                        else -> "跟随系统"
+                    },
+                    trailing = { TrailingChevron() },
+                    onClick = {
+                        val newMode = when(uiState.darkMode) {
+                            "dark" -> "light"
+                            "light" -> "system"
+                            else -> "dark"
+                        }
+                        viewModel.setDarkMode(newMode)
                     }
-                }
-
-                item {
-                    SettingsSection(title = stringResource(R.string.settings_about)) {
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.Info,
-                            title = stringResource(R.string.settings_about),
-                            subtitle = "版本 1.0.0",
-                            onClick = { showAboutDialog = true }
-                        )
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.Star,
-                            title = "给个好评",
-                            subtitle = "喜欢这个应用吗？",
-                            onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
-                                    context.startActivity(intent)
-                                }
-                            }
-                        )
-                        SettingsClickableItem(
-                            icon = Icons.Rounded.Feedback,
-                            title = "反馈建议",
-                            subtitle = "告诉我们你的想法",
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                    data = Uri.parse("mailto:")
-                                    putExtra(Intent.EXTRA_EMAIL, arrayOf("support@daolema.app"))
-                                    putExtra(Intent.EXTRA_SUBJECT, "导管反馈")
-                                }
-                                context.startActivity(intent)
-                            }
-                        )
+                )
+            }}
+            
+            item { SettingsSection(title = "数据管理") {
+                SettingItem(
+                    icon = Icons.Rounded.CloudUpload,
+                    title = "导出数据",
+                    subtitle = "导出为JSON文件",
+                    trailing = { TrailingChevron() },
+                    onClick = { 
+                        val fileName = "daolema_backup_${System.currentTimeMillis()}.json"
+                        exportLauncher.launch(fileName)
                     }
-                }
-
-                item { AppVersionBadge() }
+                )
+                SettingItem(
+                    icon = Icons.Rounded.CloudDownload,
+                    title = "导入数据",
+                    subtitle = "从文件恢复数据",
+                    trailing = { TrailingChevron() },
+                    onClick = { 
+                        importLauncher.launch(arrayOf("application/json", "text/csv", "*/*"))
+                    }
+                )
+                SettingItem(
+                    icon = Icons.Rounded.Delete,
+                    title = "清除数据",
+                    subtitle = "删除所有本地数据",
+                    trailing = { TrailingChevron() },
+                    isDestructive = true,
+                    onClick = { showClearConfirm = true }
+                )
+            }}
+            
+            item { SettingsSection(title = "关于") {
+                SettingItem(
+                    icon = Icons.Rounded.Info,
+                    title = "版本信息",
+                    subtitle = "v1.0.0",
+                    trailing = { TrailingChevron() }
+                )
+                SettingItem(
+                    icon = Icons.Rounded.Code,
+                    title = "开源许可",
+                    subtitle = "查看开源项目",
+                    trailing = { TrailingChevron() }
+                )
+            }}
+            
+            item { 
+                Spacer(Modifier.height(DesignTokens.Spacing.lg))
+                AppVersionFooter() 
             }
-        }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 88.dp)
-        ) { data ->
-            Snackbar(
-                snackbarData = data,
-                containerColor = colors.bgElevated,
-                contentColor = colors.textPrimary
-            )
         }
     }
 }
 
 @Composable
-private fun AppVersionBadge() {
+private fun ProfileSection() {
     val colors = appColors()
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 32.dp),
+            .clip(RoundedCornerShape(DesignTokens.Radius.xl))
+            .background(colors.bgSecondary)
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        colors.borderDefault.copy(alpha = 0.4f),
+                        colors.borderSubtle.copy(alpha = 0.2f)
+                    )
+                ),
+                shape = RoundedCornerShape(DesignTokens.Radius.xl)
+            )
+            .padding(DesignTokens.Spacing.xxl)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(brush = colors.accentGradient),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "D",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
+            }
+            
+            Spacer(Modifier.width(DesignTokens.Spacing.lg))
+            
+            Column {
+                Text(
+                    text = "导了吗用户",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    letterSpacing = 0.2.sp
+                )
+                Spacer(Modifier.height(DesignTokens.Spacing.xs))
+                Text(
+                    text = "坚持每一天",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = colors.textSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = appColors()
+    
+    Column {
+        Text(
+            text = title.uppercase(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.1.sp,
+            color = colors.textMuted,
+            modifier = Modifier.padding(vertical = DesignTokens.Spacing.sm)
+        )
+        
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(DesignTokens.Radius.lg))
+                .background(colors.bgSecondary)
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            colors.borderDefault.copy(alpha = 0.4f),
+                            colors.borderSubtle.copy(alpha = 0.2f)
+                        )
+                    ),
+                    shape = RoundedCornerShape(DesignTokens.Radius.lg)
+                ),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun SettingItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    trailing: @Composable () -> Unit,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit = {}
+) {
+    val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.98f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "item_scale"
+    )
+    
+    val iconColor = when {
+        isDestructive -> colors.danger
+        else -> colors.accentPrimary
+    }
+    
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .scale(scale)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) { onClick() }
+            .padding(DesignTokens.Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(iconColor.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(DesignTokens.IconSize.sm),
+                tint = iconColor
+            )
+        }
+        
+        Spacer(Modifier.width(DesignTokens.Spacing.lg))
+        
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isDestructive) colors.danger else colors.textPrimary,
+                letterSpacing = 0.2.sp
+            )
+            Spacer(Modifier.height(DesignTokens.Spacing.xs))
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Normal,
+                color = colors.textMuted
+            )
+        }
+        
+        trailing()
+    }
+}
+
+@Composable
+private fun TrailingChevron() {
+    val colors = appColors()
+    Icon(
+        imageVector = Icons.Rounded.ChevronRight,
+        contentDescription = null,
+        modifier = Modifier.size(DesignTokens.IconSize.sm),
+        tint = colors.textMuted
+    )
+}
+
+@Composable
+private fun TrailingToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = appColors()
+    
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = colors.accentPrimary,
+            uncheckedThumbColor = colors.textMuted,
+            uncheckedTrackColor = colors.bgTertiary
+        )
+    )
+}
+
+@Composable
+private fun AppVersionFooter() {
+    val colors = appColors()
+    
+    Column(
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = stringResource(R.string.app_name),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
+            text = "导了吗",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.textSecondary
+        )
+        Spacer(Modifier.height(DesignTokens.Spacing.xs))
+        Text(
+            text = "Version 1.0.0",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Normal,
             color = colors.textMuted
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DesignTokens.Spacing.xxl))
         Text(
-            text = "v1.0.0",
+            text = "Made with ❤️",
             fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
             color = colors.textMuted.copy(alpha = 0.6f)
         )
     }

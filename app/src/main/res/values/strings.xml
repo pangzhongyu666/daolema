@@ -64,15 +64,15 @@
 
     <!-- Achievements -->
     <string name="ach_beginner_title">初入定境</string>
-    <string name="ach_beginner_desc">连续 3 天保持清醒</string>
+    <string name="ach_beginner_desc">连续 3 天不导管</string>
     <string name="ach_intermediate_title">渐入佳境</string>
-    <string name="ach_intermediate_desc">连续 7 天保持清醒</string>
+    <string name="ach_intermediate_desc">连续 7 天不导管</string>
     <string name="ach_advanced_title">心如止水</string>
-    <string name="ach_advanced_desc">连续 30 天保持清醒</string>
+    <string name="ach_advanced_desc">连续 30 天不导管</string>
     <string name="ach_master_title">超凡入圣</string>
-    <string name="ach_master_desc">连续 90 天保持清醒</string>
+    <string name="ach_master_desc">连续 90 天不导管</string>
     <string name="ach_legend_title">天人合一</string>
-    <string name="ach_legend_desc">连续 365 天保持清醒</string>
+    <string name="ach_legend_desc">连续 365 天不导管</string>
     <string name="ach_count_10_title">记录达人</string>
     <string name="ach_count_10_desc">累计记录 10 次</string>
     <string name="ach_count_50_title">数据控</string>

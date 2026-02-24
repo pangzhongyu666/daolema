@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
 @Composable
@@ -42,11 +43,17 @@ fun CollapsibleTopBar(
         label = "title_weight"
     )
     
+    val subtitleAlpha by animateFloatAsState(
+        targetValue = if (isCollapsed) 0f else 1f,
+        animationSpec = tween(200),
+        label = "subtitle_alpha"
+    )
+    
     Column(
         modifier = modifier
             .fillMaxWidth()
             .height(headerHeight)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = DesignTokens.Spacing.xxl),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -58,23 +65,16 @@ fun CollapsibleTopBar(
             maxLines = 1
         )
         
-        if (subtitle != null) {
-            Spacer(Modifier.height(4.dp))
-            
-            val subtitleAlpha by animateFloatAsState(
-                targetValue = if (isCollapsed) 0f else 1f,
-                animationSpec = tween(200),
-                label = "subtitle_alpha"
+        if (subtitle != null && subtitleAlpha > 0.01f) {
+            Spacer(Modifier.height(DesignTokens.Spacing.xs))
+            Text(
+                text = subtitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = colors.textSecondary.copy(alpha = subtitleAlpha),
+                maxLines = 1,
+                letterSpacing = 0.2.sp
             )
-            
-            if (subtitleAlpha > 0.01f) {
-                Text(
-                    text = subtitle,
-                    fontSize = 13.sp,
-                    color = colors.textSecondary.copy(alpha = subtitleAlpha),
-                    maxLines = 1
-                )
-            }
         }
     }
 }

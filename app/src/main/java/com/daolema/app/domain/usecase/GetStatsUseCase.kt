@@ -1,16 +1,16 @@
 package com.daolema.app.domain.usecase
 
+import com.daolema.app.data.repository.ChallengeRepository
 import com.daolema.app.data.repository.RecordRepository
 import com.daolema.app.domain.engine.InsightEngine
 import com.daolema.app.domain.model.StatsPeriod
 import com.daolema.app.domain.model.StatsResult
 import java.util.Calendar
 import javax.inject.Inject
-import kotlin.math.pow
-import kotlin.math.sqrt
 
 class GetStatsUseCase @Inject constructor(
-    private val repo: RecordRepository
+    private val repo: RecordRepository,
+    private val challengeRepo: ChallengeRepository
 ) {
     suspend operator fun invoke(period: StatsPeriod): StatsResult {
         val now = System.currentTimeMillis()
@@ -38,43 +38,42 @@ class GetStatsUseCase @Inject constructor(
         val weekCount = repo.countThisWeek()
         val monthCount = repo.countThisMonth()
 
-        // Calculate averages
         val daysInPeriod = ((now - start) / 86400_000f).coerceAtLeast(1f)
         val avgPerWeek = totalCount / (daysInPeriod / 7f)
         val avgPerMonth = totalCount / (daysInPeriod / 30f)
         val avgDuration = repo.avgDuration()
         val avgMood = repo.avgMood()
 
-        // Weekly data
         val weeklyData = repo.getWeeklyDistribution().map { it.week to it.count }
 
-        // Hourly data
         val hourlyData = repo.getHourlyDistribution().associate { it.hour to it.count }
 
-        // Calendar data
         val calendarData = repo.getDailyDistribution(start, now).associate { it.date to it.count }
 
-        // Mood trend
         val moodTrend = records.filter { it.mood != null }
             .sortedBy { it.timestamp }
             .map { it.timestamp to it.mood!!.toFloat() }
 
-        // Insights
+        val moodDistribution = repo.getMoodDistribution().associate { it.mood to it.count }
+
         val allRecords = repo.getAll()
         val insights = InsightEngine.generate(allRecords)
 
-        // Interval stability
-        val sorted = records.sortedByDescending { it.timestamp }
-        val intervals = sorted.zipWithNext { a, b -> (a.timestamp - b.timestamp) / 3600_000f }
-        val intervalStdDev: Float
-        val stabilityScore: Int
-        if (intervals.size >= 2) {
-            val mean = intervals.average().toFloat()
-            intervalStdDev = if (mean > 0) sqrt(intervals.map { (it - mean).pow(2) }.average()).toFloat() else 0f
-            stabilityScore = if (mean > 0) (100 - (intervalStdDev / mean * 100).coerceAtMost(100f)).toInt().coerceAtLeast(0) else 0
+        val sorted = records.sortedBy { it.timestamp }
+        val intervals = sorted.zipWithNext { a, b -> (b.timestamp - a.timestamp) / 86400_000f }
+        val avgIntervalDays: Float = if (intervals.isNotEmpty()) {
+            intervals.average().toFloat()
         } else {
-            intervalStdDev = 0f
-            stabilityScore = 0
+            0f
+        }
+
+        val challenges = challengeRepo.getAll()
+        val completedChallenges = challenges.count { it.isCompleted }
+        val totalChallenges = challenges.size
+        val challengeSuccessRate: Int = if (totalChallenges > 0) {
+            (completedChallenges * 100 / totalChallenges)
+        } else {
+            0
         }
 
         return StatsResult(
@@ -89,9 +88,11 @@ class GetStatsUseCase @Inject constructor(
             hourlyData = hourlyData,
             calendarData = calendarData,
             moodTrend = moodTrend,
+            moodDistribution = moodDistribution,
             insights = insights,
-            intervalStdDev = intervalStdDev,
-            stabilityScore = stabilityScore
+            avgIntervalDays = avgIntervalDays,
+            challengeSuccessRate = challengeSuccessRate,
+            totalChallenges = totalChallenges
         )
     }
 }

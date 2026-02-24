@@ -23,13 +23,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.daolema.app.domain.model.AchievementDef
-import com.daolema.app.ui.theme.AppColors
+import com.daolema.app.ui.theme.DesignTokens
+import com.daolema.app.ui.theme.appColors
 
 @Composable
 fun AchievementUnlockDialog(
     achievement: AchievementDef,
     onDismiss: () -> Unit
 ) {
+    val colors = appColors()
     var isVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -62,11 +64,11 @@ fun AchievementUnlockDialog(
                 .scale(scale)
                 .fillMaxWidth()
                 .background(
-                    color = AppColors.BgSecondary,
-                    shape = RoundedCornerShape(24.dp)
+                    color = colors.bgSecondary,
+                    shape = RoundedCornerShape(DesignTokens.Radius.xl)
                 )
-                .border(2.dp, AppColors.Warning.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
-                .padding(32.dp)
+                .border(2.dp, colors.warning.copy(alpha = 0.5f), RoundedCornerShape(DesignTokens.Radius.xl))
+                .padding(DesignTokens.Spacing.xxxl)
         ) {
             Canvas(modifier = Modifier.size(300.dp)) {
                 withTransform({ rotate(rotation) }) {
@@ -75,7 +77,7 @@ fun AchievementUnlockDialog(
                         withTransform({ rotate(360f / rayCount * i) }) {
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(AppColors.Warning.copy(alpha = 0.1f), Color.Transparent)
+                                    colors = listOf(colors.warning.copy(alpha = 0.1f), Color.Transparent)
                                 ),
                                 topLeft = androidx.compose.ui.geometry.Offset(-20f, -150f),
                                 size = androidx.compose.ui.geometry.Size(40f, 150f)
@@ -91,12 +93,12 @@ fun AchievementUnlockDialog(
                 Text(
                     "ACHIEVEMENT UNLOCKED!",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AppColors.Warning,
+                    color = colors.warning,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(DesignTokens.Spacing.xxl))
 
                 Box(
                     contentAlignment = Alignment.Center,
@@ -104,7 +106,7 @@ fun AchievementUnlockDialog(
                         .size(100.dp)
                         .background(
                             brush = Brush.radialGradient(
-                                colors = listOf(AppColors.Warning.copy(alpha = 0.3f), AppColors.Warning)
+                                colors = listOf(colors.warning.copy(alpha = 0.3f), colors.warning)
                             ),
                             shape = CircleShape
                         )
@@ -117,35 +119,36 @@ fun AchievementUnlockDialog(
                     )
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(DesignTokens.Spacing.xxl))
 
                 Text(
                     stringResource(achievement.titleResId),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = AppColors.TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(DesignTokens.Spacing.sm))
 
                 Text(
                     stringResource(achievement.descResId),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AppColors.TextSecondary,
+                    color = colors.textSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
 
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(DesignTokens.Spacing.xxxl))
 
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AppColors.Warning,
-                        contentColor = AppColors.BgPrimary
+                        containerColor = colors.warning,
+                        contentColor = colors.bgPrimary
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(DesignTokens.Radius.lg)
                 ) {
-                    Text("AWESOME!")
+                    Text("AWESOME!", fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -12,9 +12,11 @@ data class StatsResult(
     val hourlyData: Map<Int, Int>,
     val calendarData: Map<String, Int>,
     val moodTrend: List<Pair<Long, Float>>,
+    val moodDistribution: Map<Int, Int>,
     val insights: List<Insight>,
-    val intervalStdDev: Float,
-    val stabilityScore: Int
+    val avgIntervalDays: Float,
+    val challengeSuccessRate: Int,
+    val totalChallenges: Int
 )
 
 enum class StatsPeriod {

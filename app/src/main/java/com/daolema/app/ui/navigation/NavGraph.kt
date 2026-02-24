@@ -16,6 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +36,7 @@ import com.daolema.app.ui.history.HistoryScreen
 import com.daolema.app.ui.home.HomeScreen
 import com.daolema.app.ui.settings.SettingsScreen
 import com.daolema.app.ui.stats.StatsScreen
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
 sealed class Screen(
@@ -97,19 +100,33 @@ fun AppBottomBar(navController: NavController) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.sm)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .shadow(
+                    elevation = DesignTokens.Elevation.xl,
+                    shape = RoundedCornerShape(DesignTokens.Radius.xl),
+                    spotColor = Color.Black.copy(alpha = 0.15f)
+                )
+                .clip(RoundedCornerShape(DesignTokens.Radius.xl))
                 .background(colors.bgSecondary.copy(alpha = 0.95f))
-                .border(1.dp, colors.borderDefault, RoundedCornerShape(24.dp))
+                .border(
+                    width = 1.dp,
+                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors = listOf(
+                            colors.borderDefault.copy(alpha = 0.5f),
+                            colors.borderSubtle.copy(alpha = 0.3f)
+                        )
+                    ),
+                    shape = RoundedCornerShape(DesignTokens.Radius.xl)
+                )
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = DesignTokens.Spacing.sm, vertical = DesignTokens.Spacing.sm),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 screensToShow.forEach { screen ->
@@ -139,6 +156,8 @@ private fun RowScope.NavBarItem(
     onClick: () -> Unit
 ) {
     val colors = appColors()
+    val interactionSource = remember { MutableInteractionSource() }
+    
     val animatedProgress by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
         animationSpec = tween(250, easing = FastOutSlowInEasing),
@@ -162,13 +181,13 @@ private fun RowScope.NavBarItem(
     Box(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(DesignTokens.Radius.md))
             .background(colors.accentPrimary.copy(alpha = bgAlpha))
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null
             ) { onClick() }
-            .padding(vertical = 8.dp),
+            .padding(vertical = DesignTokens.Spacing.sm),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -189,19 +208,20 @@ private fun RowScope.NavBarItem(
                 Icon(
                     imageVector = if (isSelected) screen.selectedIcon else screen.icon,
                     contentDescription = screen.title,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(DesignTokens.IconSize.lg),
                     tint = iconColor
                 )
             }
 
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(DesignTokens.Spacing.xs))
 
             Text(
                 text = screen.title,
                 fontSize = 10.5.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = textColor,
-                maxLines = 1
+                maxLines = 1,
+                letterSpacing = 0.3.sp
             )
 
             AnimatedVisibility(
@@ -211,7 +231,7 @@ private fun RowScope.NavBarItem(
             ) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 3.dp)
+                        .padding(top = DesignTokens.Spacing.xs)
                         .width(16.dp)
                         .height(2.dp)
                         .clip(CircleShape)

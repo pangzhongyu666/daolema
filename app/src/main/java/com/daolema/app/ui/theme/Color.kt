@@ -2,12 +2,9 @@ package com.daolema.app.ui.theme
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 object AppColors {
-    
-    // ═══════════════════════════════════════════════════════════════════════════
-    // DARK THEME COLORS
-    // ═══════════════════════════════════════════════════════════════════════════
     
     object Dark {
         val BgPrimary = Color(0xFF0B0F18)
@@ -65,11 +62,18 @@ object AppColors {
             0.55f to BgPrimary,
             radius = 1800f
         )
+        
+        val SuccessGradient = Brush.linearGradient(
+            colors = listOf(Success, Color(0xFF10B981))
+        )
+        
+        val CardGradient = Brush.linearGradient(
+            colors = listOf(
+                BgSecondary,
+                BgTertiary.copy(alpha = 0.6f)
+            )
+        )
     }
-    
-    // ═══════════════════════════════════════════════════════════════════════════
-    // LIGHT THEME COLORS
-    // ═══════════════════════════════════════════════════════════════════════════
     
     object Light {
         val BgPrimary = Color(0xFFF8FAFC)
@@ -127,11 +131,18 @@ object AppColors {
             0.55f to BgPrimary,
             radius = 1800f
         )
+        
+        val SuccessGradient = Brush.linearGradient(
+            colors = listOf(Success, Color(0xFF059669))
+        )
+        
+        val CardGradient = Brush.linearGradient(
+            colors = listOf(
+                BgSecondary,
+                BgTertiary.copy(alpha = 0.4f)
+            )
+        )
     }
-    
-    // ═══════════════════════════════════════════════════════════════════════════
-    // LEGACY COMPATIBILITY (Defaults to Dark)
-    // ═══════════════════════════════════════════════════════════════════════════
     
     val BgPrimary = Dark.BgPrimary
     val BgSecondary = Dark.BgSecondary
@@ -169,11 +180,9 @@ object AppColors {
     val PrimaryGradient = Dark.PrimaryGradient
     val AccentGradient = Dark.AccentGradient
     val BackgroundGradient = Dark.BackgroundGradient
+    val SuccessGradient = Dark.SuccessGradient
+    val CardGradient = Dark.CardGradient
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// THEME COLOR PROVIDER
-// ═══════════════════════════════════════════════════════════════════════════
 
 object ThemeColors {
     fun getColors(isDark: Boolean): ColorSet {
@@ -214,7 +223,9 @@ object ThemeColors {
                 heatmapLevel4 = AppColors.Dark.HeatmapLevel4,
                 primaryGradient = AppColors.Dark.PrimaryGradient,
                 accentGradient = AppColors.Dark.AccentGradient,
-                backgroundGradient = AppColors.Dark.BackgroundGradient
+                backgroundGradient = AppColors.Dark.BackgroundGradient,
+                successGradient = AppColors.Dark.SuccessGradient,
+                cardGradient = AppColors.Dark.CardGradient
             )
         } else {
             ColorSet(
@@ -253,7 +264,9 @@ object ThemeColors {
                 heatmapLevel4 = AppColors.Light.HeatmapLevel4,
                 primaryGradient = AppColors.Light.PrimaryGradient,
                 accentGradient = AppColors.Light.AccentGradient,
-                backgroundGradient = AppColors.Light.BackgroundGradient
+                backgroundGradient = AppColors.Light.BackgroundGradient,
+                successGradient = AppColors.Light.SuccessGradient,
+                cardGradient = AppColors.Light.CardGradient
             )
         }
     }
@@ -294,11 +307,63 @@ object ThemeColors {
         val heatmapLevel4: Color,
         val primaryGradient: Brush,
         val accentGradient: Brush,
-        val backgroundGradient: Brush
+        val backgroundGradient: Brush,
+        val successGradient: Brush,
+        val cardGradient: Brush
     )
 }
 
-// Legacy aliases
+object DesignTokens {
+    object Radius {
+        val xs = 6.dp
+        val sm = 10.dp
+        val md = 14.dp
+        val lg = 18.dp
+        val xl = 24.dp
+        val full = 999.dp
+    }
+    
+    object Spacing {
+        val xs = 4.dp
+        val sm = 8.dp
+        val md = 12.dp
+        val lg = 16.dp
+        val xl = 20.dp
+        val xxl = 24.dp
+        val xxxl = 32.dp
+    }
+    
+    object Elevation {
+        val none = 0.dp
+        val sm = 2.dp
+        val md = 4.dp
+        val lg = 8.dp
+        val xl = 12.dp
+        val xxl = 16.dp
+    }
+    
+    object IconSize {
+        val xs = 16.dp
+        val sm = 18.dp
+        val md = 20.dp
+        val lg = 24.dp
+        val xl = 28.dp
+        val xxl = 32.dp
+        val xxxl = 44.dp
+    }
+    
+    object ButtonHeight {
+        val sm = 40.dp
+        val md = 48.dp
+        val lg = 56.dp
+        val xl = 60.dp
+    }
+    
+    object TouchTarget {
+        val min = 44.dp
+    }
+}
+
 val DeepPurple = AppColors.BgPrimary
 val MidnightBlue = AppColors.BgSecondary
 val RoyalPurple = AppColors.AccentSecondary
@@ -318,12 +383,6 @@ val TextPrimaryLegacy = AppColors.TextPrimary
 val TextSecondaryLegacy = AppColors.TextSecondary
 val TextMutedLegacy = AppColors.TextMuted
 val MainBackgroundGradient = AppColors.BackgroundGradient
-val CardGradient = Brush.linearGradient(
-    colors = listOf(
-        AppColors.BgElevated.copy(alpha = 0.8f),
-        AppColors.BgTertiary.copy(alpha = 0.9f)
-    )
-)
 val PurpleGradient = Brush.horizontalGradient(
     colors = listOf(AppColors.AccentSecondary, AppColors.AccentPrimary)
 )

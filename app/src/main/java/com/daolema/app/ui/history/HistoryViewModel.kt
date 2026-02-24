@@ -7,7 +7,13 @@ import com.daolema.app.data.repository.RecordRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import javax.inject.Inject
+
+enum class SortOrder {
+    NEWEST_FIRST,
+    OLDEST_FIRST
+}
 
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
@@ -15,38 +21,100 @@ class HistoryViewModel @Inject constructor(
 ) : ViewModel() {
 
     data class UiState(
+        val allRecords: List<Record> = emptyList(),
         val records: List<Record> = emptyList(),
         val searchQuery: String = "",
-        val selectedTag: String? = null
+        val selectedMood: Int? = null,
+        val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
+        val startDate: Long? = null,
+        val endDate: Long? = null,
+        val scrollToTop: Boolean = false
     )
 
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     init {
+        loadRecords()
+    }
+
+    private fun loadRecords() {
         viewModelScope.launch {
             repo.getAllFlow().collect { records ->
-                _uiState.update { it.copy(records = records) }
+                _uiState.update { 
+                    applyFilters(it.copy(allRecords = records))
+                }
             }
         }
     }
 
     fun search(query: String) {
-        _uiState.update { it.copy(searchQuery = query) }
-        viewModelScope.launch {
-            val results = if (query.isBlank()) repo.getAll()
-            else repo.searchByNote(query)
-            _uiState.update { it.copy(records = results) }
+        _uiState.update { applyFilters(it.copy(searchQuery = query, scrollToTop = true)) }
+    }
+
+    fun setMoodFilter(mood: Int?) {
+        _uiState.update { applyFilters(it.copy(selectedMood = mood, scrollToTop = true)) }
+    }
+
+    fun setSortOrder(order: SortOrder) {
+        _uiState.update { applyFilters(it.copy(sortOrder = order, scrollToTop = true)) }
+    }
+
+    fun setDateRange(start: Long?, end: Long?) {
+        _uiState.update { applyFilters(it.copy(startDate = start, endDate = end, scrollToTop = true)) }
+    }
+
+    fun resetFilters() {
+        _uiState.update { 
+            applyFilters(it.copy(
+                selectedMood = null,
+                sortOrder = SortOrder.NEWEST_FIRST,
+                startDate = null,
+                endDate = null,
+                searchQuery = "",
+                scrollToTop = true
+            ))
         }
     }
 
-    fun filterByTag(tag: String?) {
-        _uiState.update { it.copy(selectedTag = tag) }
-        viewModelScope.launch {
-            val results = if (tag == null) repo.getAll()
-            else repo.filterByTag(tag)
-            _uiState.update { it.copy(records = results) }
+    fun scrolledToTop() {
+        _uiState.update { it.copy(scrollToTop = false) }
+    }
+
+    private fun applyFilters(state: UiState): UiState {
+        var records = state.allRecords
+
+        if (state.searchQuery.isNotBlank()) {
+            records = records.filter {
+                it.note?.contains(state.searchQuery, ignoreCase = true) == true
+            }
         }
+
+        if (state.selectedMood != null) {
+            records = records.filter { it.mood == state.selectedMood }
+        }
+
+        state.startDate?.let { start ->
+            records = records.filter { it.timestamp >= start }
+        }
+
+        state.endDate?.let { end ->
+            val endOfDay = Calendar.getInstance().apply {
+                timeInMillis = end
+                set(Calendar.HOUR_OF_DAY, 23)
+                set(Calendar.MINUTE, 59)
+                set(Calendar.SECOND, 59)
+                set(Calendar.MILLISECOND, 999)
+            }.timeInMillis
+            records = records.filter { it.timestamp <= endOfDay }
+        }
+
+        records = when (state.sortOrder) {
+            SortOrder.NEWEST_FIRST -> records.sortedByDescending { it.timestamp }
+            SortOrder.OLDEST_FIRST -> records.sortedBy { it.timestamp }
+        }
+
+        return state.copy(records = records)
     }
 
     fun deleteRecord(record: Record) {
