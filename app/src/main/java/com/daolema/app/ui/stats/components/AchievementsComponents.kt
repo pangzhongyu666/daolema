@@ -77,10 +77,11 @@ private fun AchievementItem(
                 .background(if (isUnlocked) colors.warning.copy(alpha = 0.2f) else colors.bgTertiary),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = def.emoji,
-                fontSize = 18.sp,
-                color = if (isUnlocked) Color.Unspecified else colors.textMuted
+            Icon(
+                imageVector = def.icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = if (isUnlocked) colors.warning else colors.textMuted
             )
         }
         

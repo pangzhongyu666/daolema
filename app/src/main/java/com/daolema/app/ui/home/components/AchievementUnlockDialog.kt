@@ -112,7 +112,7 @@ fun AchievementUnlockDialog(
                         )
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.EmojiEvents,
+                        imageVector = achievement.icon,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                         tint = Color.White

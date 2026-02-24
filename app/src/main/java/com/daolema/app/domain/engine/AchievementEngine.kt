@@ -7,7 +7,7 @@ import java.util.Date
 
 object AchievementEngine {
 
-    fun check(records: List<Record>, currentStreakDays: Int): List<AchievementDef> {
+    fun check(records: List<Record>, currentStreakDays: Int, completedChallenges: Int = 0): List<AchievementDef> {
         val unlocked = mutableListOf<AchievementDef>()
 
         // 1. Streak Achievements (Based on "Rest" / Abstinence time)
@@ -20,6 +20,13 @@ object AchievementEngine {
         // 2. Activity Achievements (Based on Records)
         if (records.isEmpty()) return unlocked
 
+        // Total count achievements
+        val totalCount = records.size
+        if (totalCount >= 10) unlocked += AchievementDef.COUNT_10
+        if (totalCount >= 50) unlocked += AchievementDef.COUNT_50
+        if (totalCount >= 100) unlocked += AchievementDef.COUNT_100
+
+        // Time window achievements
         val nightOwlCount = records.count {
             val h = hourOf(it.timestamp)
             h in 0..4 // 0am - 4am
@@ -32,6 +39,18 @@ object AchievementEngine {
         }
         if (morningGloryCount >= 1) unlocked += AchievementDef.MORNING_GLORY
 
+        val afternoonTeaCount = records.count {
+            val h = hourOf(it.timestamp)
+            h in 14..17 // 2pm - 5pm
+        }
+        if (afternoonTeaCount >= 1) unlocked += AchievementDef.AFTERNOON_TEA
+
+        val eveningRelaxCount = records.count {
+            val h = hourOf(it.timestamp)
+            h in 18..23 // 6pm - 11pm
+        }
+        if (eveningRelaxCount >= 1) unlocked += AchievementDef.EVENING_RELAX
+
         // Duration achievements
         val hasSpeedrun = records.any { (it.duration ?: 0) in 1..5 }
         if (hasSpeedrun) unlocked += AchievementDef.SPEEDRUNNER
@@ -41,6 +60,23 @@ object AchievementEngine {
 
         // Daily Driver (3 days consecutive activity)
         if (calculateActivityStreak(records) >= 3) unlocked += AchievementDef.DAILY_DRIVER
+
+        // Weekend Warrior (activity on weekends)
+        val weekendCount = records.count {
+            val cal = Calendar.getInstance()
+            cal.timeInMillis = it.timestamp
+            val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+            dayOfWeek == Calendar.SATURDAY || dayOfWeek == Calendar.SUNDAY
+        }
+        if (weekendCount >= 1) unlocked += AchievementDef.WEEKEND_WARRIOR
+
+        // Monthly Champion (10+ records in a single month)
+        val maxMonthlyCount = calculateMaxMonthlyCount(records)
+        if (maxMonthlyCount >= 10) unlocked += AchievementDef.MONTHLY_CHAMPION
+
+        // Challenge achievements
+        if (completedChallenges >= 1) unlocked += AchievementDef.CHALLENGE_WINNER
+        if (completedChallenges >= 5) unlocked += AchievementDef.CHALLENGE_MASTER
 
         return unlocked
     }
@@ -108,6 +144,23 @@ object AchievementEngine {
         }
         
         return streak
+    }
+
+    private fun calculateMaxMonthlyCount(records: List<Record>): Int {
+        if (records.isEmpty()) return 0
+
+        val cal = Calendar.getInstance()
+        val monthlyCounts = mutableMapOf<String, Int>()
+
+        for (record in records) {
+            cal.timeInMillis = record.timestamp
+            val year = cal.get(Calendar.YEAR)
+            val month = cal.get(Calendar.MONTH)
+            val key = "$year-$month"
+            monthlyCounts[key] = (monthlyCounts[key] ?: 0) + 1
+        }
+
+        return monthlyCounts.values.maxOrNull() ?: 0
     }
 }
 

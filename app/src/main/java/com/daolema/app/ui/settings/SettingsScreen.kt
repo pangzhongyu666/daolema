@@ -133,42 +133,6 @@ fun SettingsScreen(
         ) {
             item { ProfileSection() }
             
-            item { SettingsSection(title = "通知设置") {
-                SettingItem(
-                    icon = Icons.Rounded.Notifications,
-                    title = "每日摘要",
-                    subtitle = "每日记录提醒",
-                    trailing = { 
-                        TrailingToggle(
-                            checked = uiState.isDailySummaryEnabled, 
-                            onCheckedChange = { viewModel.setDailySummaryEnabled(it) }
-                        ) 
-                    }
-                )
-                SettingItem(
-                    icon = Icons.Rounded.Warning,
-                    title = "目标警告",
-                    subtitle = "接近目标时提醒",
-                    trailing = { 
-                        TrailingToggle(
-                            checked = uiState.isGoalWarningEnabled,
-                            onCheckedChange = { viewModel.setGoalWarningEnabled(it) }
-                        ) 
-                    }
-                )
-                SettingItem(
-                    icon = Icons.Rounded.PriorityHigh,
-                    title = "风险提醒",
-                    subtitle = "高风险时段提醒",
-                    trailing = { 
-                        TrailingToggle(
-                            checked = uiState.isRiskAlertEnabled,
-                            onCheckedChange = { viewModel.setRiskAlertEnabled(it) }
-                        ) 
-                    }
-                )
-            }}
-            
             item { SettingsSection(title = "外观") {
                 SettingItem(
                     icon = Icons.Rounded.DarkMode,
@@ -225,12 +189,6 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Info,
                     title = "版本信息",
                     subtitle = "v1.0.0",
-                    trailing = { TrailingChevron() }
-                )
-                SettingItem(
-                    icon = Icons.Rounded.Code,
-                    title = "开源许可",
-                    subtitle = "查看开源项目",
                     trailing = { TrailingChevron() }
                 )
             }}
@@ -464,13 +422,6 @@ private fun AppVersionFooter() {
             fontSize = 12.sp,
             fontWeight = FontWeight.Normal,
             color = colors.textMuted
-        )
-        Spacer(Modifier.height(DesignTokens.Spacing.xxl))
-        Text(
-            text = "Made with ❤️",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = colors.textMuted.copy(alpha = 0.6f)
         )
     }
 }

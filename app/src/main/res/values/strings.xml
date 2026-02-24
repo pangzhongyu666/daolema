@@ -89,6 +89,18 @@
     <string name="ach_marathon_desc">单次导管时间超过 30 分钟</string>
     <string name="ach_daily_driver_title">每日必修</string>
     <string name="ach_daily_driver_desc">连续 3 天都有导管记录</string>
+    <string name="ach_afternoon_tea_title">下午茶时光</string>
+    <string name="ach_afternoon_tea_desc">在下午 (14点–17点) 导管</string>
+    <string name="ach_evening_relax_title">晚间放松</string>
+    <string name="ach_evening_relax_desc">在晚间 (18点–23点) 导管</string>
+    <string name="ach_weekend_warrior_title">周末战士</string>
+    <string name="ach_weekend_warrior_desc">在周末导管</string>
+    <string name="ach_monthly_champion_title">月度冠军</string>
+    <string name="ach_monthly_champion_desc">单月导管超过 10 次</string>
+    <string name="ach_challenge_winner_title">挑战赢家</string>
+    <string name="ach_challenge_winner_desc">完成 1 次戒色挑战</string>
+    <string name="ach_challenge_master_title">挑战大师</string>
+    <string name="ach_challenge_master_desc">完成 5 次戒色挑战</string>
 
     <!-- Settings -->
     <string name="settings_section_appearance">外观</string>
