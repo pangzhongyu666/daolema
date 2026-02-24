@@ -56,6 +56,12 @@ class StatsViewModel @Inject constructor(
                 _uiState.update { it.copy(achievements = achievements) }
             }
         }
+        viewModelScope.launch {
+            recordRepo.getAllFlow().collect {
+                loadStats()
+                loadTrendData()
+            }
+        }
     }
 
     private fun loadStats() {
