@@ -1,6 +1,7 @@
 package com.daolema.app.data.export
 
 import com.daolema.app.data.db.entity.Achievement
+import com.daolema.app.data.db.entity.Challenge
 import com.daolema.app.data.db.entity.Record
 import com.daolema.app.data.db.entity.StreakRecord
 import com.daolema.app.domain.usecase.ImportResult
@@ -27,13 +28,19 @@ object ExportManager {
         }
     }
 
-    fun exportJson(records: List<Record>, streaks: List<StreakRecord>, achievements: List<Achievement>): String {
+    fun exportJson(
+        records: List<Record>, 
+        streaks: List<StreakRecord>, 
+        achievements: List<Achievement>,
+        challenges: List<Challenge>
+    ): String {
         val exportData = ExportData(
             version = 1,
             exportedAt = System.currentTimeMillis(),
             records = records.map { RecordExport.fromEntity(it) },
             streaks = streaks.map { StreakExport.fromEntity(it) },
-            achievements = achievements.map { AchievementExport.fromEntity(it) }
+            achievements = achievements.map { AchievementExport.fromEntity(it) },
+            challenges = challenges.map { ChallengeExport.fromEntity(it) }
         )
         return gson.toJson(exportData)
     }
@@ -68,7 +75,14 @@ object ExportManager {
             achievementExports.size
         }.getOrElse { 0 }
 
-        return ImportResult(recordsImported, streaksImported, achievementsImported)
+        val challengesImported = runCatching {
+            val challengesArray = jsonObject.getAsJsonArray("challenges")
+            val challengeType = object : TypeToken<List<ChallengeExport>>() {}.type
+            val challengeExports: List<ChallengeExport> = gson.fromJson(challengesArray, challengeType)
+            challengeExports.size
+        }.getOrElse { 0 }
+
+        return ImportResult(recordsImported, streaksImported, achievementsImported, challengesImported)
     }
 
     fun parseRecordsFromJson(json: String): List<Record> {
@@ -93,6 +107,14 @@ object ExportManager {
         val achievementType = object : TypeToken<List<AchievementExport>>() {}.type
         val achievementExports: List<AchievementExport> = gson.fromJson(achievementsArray, achievementType)
         return achievementExports.map { it.toEntity() }
+    }
+
+    fun parseChallengesFromJson(json: String): List<Challenge> {
+        val jsonObject = JsonParser.parseString(json).asJsonObject
+        val challengesArray = jsonObject.getAsJsonArray("challenges")
+        val challengeType = object : TypeToken<List<ChallengeExport>>() {}.type
+        val challengeExports: List<ChallengeExport> = gson.fromJson(challengesArray, challengeType)
+        return challengeExports.map { it.toEntity() }
     }
 
     private fun parseCsvLine(line: String): Record {
@@ -127,7 +149,8 @@ data class ExportData(
     val exportedAt: Long,
     val records: List<RecordExport>,
     val streaks: List<StreakExport>,
-    val achievements: List<AchievementExport>
+    val achievements: List<AchievementExport>,
+    val challenges: List<ChallengeExport>
 )
 
 data class RecordExport(
@@ -194,6 +217,36 @@ data class AchievementExport(
             id = a.id,
             unlockedAt = a.unlockedAt,
             notified = a.notified
+        )
+    }
+}
+
+data class ChallengeExport(
+    val targetDays: Int,
+    val startTime: Long,
+    val endTime: Long?,
+    val isActive: Boolean,
+    val isCompleted: Boolean,
+    val note: String?
+) {
+    fun toEntity() = Challenge(
+        id = 0,
+        targetDays = targetDays,
+        startTime = startTime,
+        endTime = endTime,
+        isActive = isActive,
+        isCompleted = isCompleted,
+        note = note
+    )
+
+    companion object {
+        fun fromEntity(c: Challenge) = ChallengeExport(
+            targetDays = c.targetDays,
+            startTime = c.startTime,
+            endTime = c.endTime,
+            isActive = c.isActive,
+            isCompleted = c.isCompleted,
+            note = c.note
         )
     }
 }

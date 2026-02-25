@@ -15,6 +15,9 @@ interface AchievementDao {
     @Query("SELECT * FROM achievements")
     suspend fun getAll(): List<Achievement>
 
+    @Query("SELECT * FROM achievements")
+    fun getAllSync(): List<Achievement>
+
     @Query("SELECT id FROM achievements")
     suspend fun getUnlockedIds(): List<String>
 

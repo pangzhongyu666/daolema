@@ -5,9 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -144,6 +147,11 @@ private fun DailyTrendChart(
     val dataMap = data.toMap()
     val maxValue = (1..daysInMonth).map { dataMap[it] ?: 0 }.maxOrNull()?.coerceAtLeast(1) ?: 1
     
+    val today = Calendar.getInstance()
+    val isCurrentMonth = today.get(Calendar.YEAR) == currentMonth.get(Calendar.YEAR) &&
+                         today.get(Calendar.MONTH) == currentMonth.get(Calendar.MONTH)
+    val currentDay = if (isCurrentMonth) today.get(Calendar.DAY_OF_MONTH) else daysInMonth
+    
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -184,12 +192,11 @@ private fun DailyTrendChart(
 
         Spacer(Modifier.height(DesignTokens.Spacing.md))
 
-        LineChart(
-            labels = (1..daysInMonth).map { "${currentMonth.get(Calendar.MONTH) + 1}月${it}日" },
-            shortLabels = (1..daysInMonth).map { it.toString() },
+        BarChart(
+            labels = (1..daysInMonth).map { "${it}日" },
             values = (1..daysInMonth).map { dataMap[it]?.toFloat() ?: 0f },
             maxValue = maxValue.toFloat(),
-            showAllLabels = false
+            scrollToIndex = currentDay - 1
         )
     }
 }
@@ -585,4 +592,267 @@ private fun calculateNiceMax(max: Float): Float {
         else -> 10
     }
     return (nice * magnitude).toFloat()
+}
+
+@Composable
+private fun BarChart(
+    labels: List<String>,
+    values: List<Float>,
+    maxValue: Float,
+    scrollToIndex: Int = -1
+) {
+    val colors = appColors()
+    val density = LocalDensity.current
+    
+    val safeMaxValue = maxValue.coerceAtLeast(1f)
+    val hasData = values.isNotEmpty() && values.any { it > 0f }
+    
+    var touchedIndex by remember { mutableStateOf(-1) }
+    
+    val barWidth = 14.dp
+    val barSpacing = 4.dp
+    val totalBarWidth = barWidth + barSpacing
+    val chartHeight = 200.dp
+    
+    val leftPadding = 28.dp
+    val rightPadding = 8.dp
+    val topPadding = 12.dp
+    val bottomPadding = 24.dp
+    
+    val scrollState = rememberScrollState()
+    
+    val totalWidth = if (labels.isNotEmpty()) {
+        (labels.size * totalBarWidth.value).dp + leftPadding + rightPadding - barSpacing
+    } else {
+        300.dp
+    }
+    
+    LaunchedEffect(scrollToIndex, labels.size) {
+        if (scrollToIndex >= 0 && labels.isNotEmpty()) {
+            val scrollOffset = with(density) {
+                (scrollToIndex * totalBarWidth.toPx() - 100).coerceAtLeast(0f).toInt()
+            }
+            scrollState.scrollTo(scrollOffset)
+        }
+    }
+    
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(DesignTokens.Radius.lg))
+            .background(colors.bgSecondary)
+            .border(
+                width = 1.dp,
+                color = colors.borderDefault,
+                shape = RoundedCornerShape(DesignTokens.Radius.lg)
+            )
+            .padding(DesignTokens.Spacing.lg)
+    ) {
+        if (!hasData) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(chartHeight),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Rounded.BarChart,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                        tint = colors.textMuted.copy(alpha = 0.5f)
+                    )
+                    Spacer(Modifier.height(DesignTokens.Spacing.sm))
+                    Text(
+                        text = "暂无数据",
+                        fontSize = 14.sp,
+                        color = colors.textMuted
+                    )
+                }
+            }
+        } else {
+            val niceMax = calculateNiceMax(safeMaxValue)
+            val yAxisLabels = listOf(0, niceMax / 4, niceMax / 2, niceMax * 3 / 4, niceMax).map { it.toString() }
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(chartHeight)
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                ) {
+                    val canvasHeight = size.height
+                    val chartHeightPx = canvasHeight - with(density) { topPadding.toPx() } - with(density) { bottomPadding.toPx() }
+                    
+                    drawContext.canvas.nativeCanvas.apply {
+                        val axisPaint = android.graphics.Paint().apply {
+                            color = android.graphics.Color.parseColor("#999999")
+                            textSize = with(density) { 9.sp.toPx() }
+                            textAlign = android.graphics.Paint.Align.LEFT
+                            isAntiAlias = true
+                        }
+                        
+                        yAxisLabels.forEachIndexed { index, label ->
+                            val y = canvasHeight - with(density) { bottomPadding.toPx() } - 
+                                (index.toFloat() / (yAxisLabels.size - 1)) * chartHeightPx
+                            drawText(label, 4f, y + 3f, axisPaint)
+                            
+                            val gridPaint = android.graphics.Paint().apply {
+                                strokeWidth = 0.5f
+                                color = android.graphics.Color.parseColor("#E0E0E0")
+                                isAntiAlias = true
+                            }
+                            drawLine(with(density) { leftPadding.toPx() }, y, size.width, y, gridPaint)
+                        }
+                    }
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .padding(start = leftPadding)
+                        .horizontalScroll(scrollState)
+                        .width(totalWidth - leftPadding)
+                        .fillMaxHeight()
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .width(totalWidth - leftPadding)
+                            .height(chartHeight)
+                            .pointerInput(labels) {
+                                detectTapGestures(
+                                    onTap = { offset ->
+                                        val barWidthPx = with(density) { barWidth.toPx() }
+                                        val barSpacingPx = with(density) { barSpacing.toPx() }
+                                        val totalBarWidthPx = barWidthPx + barSpacingPx
+                                        
+                                        val index = (offset.x / totalBarWidthPx).toInt().coerceIn(0, labels.size - 1)
+                                        touchedIndex = if (touchedIndex == index) -1 else index
+                                    }
+                                )
+                            }
+                    ) {
+                        val canvasHeight = size.height
+                        val chartHeightPx = canvasHeight - with(density) { topPadding.toPx() } - with(density) { bottomPadding.toPx() }
+                        val barWidthPx = with(density) { barWidth.toPx() }
+                        val barSpacingPx = with(density) { barSpacing.toPx() }
+                        
+                        drawContext.canvas.nativeCanvas.apply {
+                            val labelPaint = android.graphics.Paint().apply {
+                                color = android.graphics.Color.parseColor("#888888")
+                                textSize = with(density) { 9.sp.toPx() }
+                                textAlign = android.graphics.Paint.Align.CENTER
+                                isAntiAlias = true
+                            }
+                            
+                            labels.forEachIndexed { index, label ->
+                                val x = index * (barWidthPx + barSpacingPx) + barWidthPx / 2
+                                drawText(label, x, canvasHeight - 6f, labelPaint)
+                            }
+                        }
+                        
+                        values.forEachIndexed { index, value ->
+                            val x = index * (barWidthPx + barSpacingPx)
+                            val barHeight = if (niceMax > 0) (value / niceMax) * chartHeightPx else 0f
+                            val y = canvasHeight - with(density) { bottomPadding.toPx() } - barHeight
+                            
+                            val isTouched = index == touchedIndex
+                            
+                            val barPath = androidx.compose.ui.graphics.Path().apply {
+                                val cornerRadius = with(density) { 2.dp.toPx() }
+                                val topY = y
+                                val bottomY = canvasHeight - with(density) { bottomPadding.toPx() }
+                                
+                                moveTo(x, bottomY)
+                                lineTo(x, topY + cornerRadius)
+                                quadraticBezierTo(x, topY, x + cornerRadius, topY)
+                                lineTo(x + barWidthPx - cornerRadius, topY)
+                                quadraticBezierTo(x + barWidthPx, topY, x + barWidthPx, topY + cornerRadius)
+                                lineTo(x + barWidthPx, bottomY)
+                                close()
+                            }
+                            
+                            val gradient = Brush.verticalGradient(
+                                colors = if (isTouched) {
+                                    listOf(
+                                        colors.accentPrimary,
+                                        colors.accentPrimary.copy(alpha = 0.7f)
+                                    )
+                                } else {
+                                    listOf(
+                                        colors.accentPrimary.copy(alpha = 0.8f),
+                                        colors.accentPrimary.copy(alpha = 0.5f)
+                                    )
+                                },
+                                startY = y,
+                                endY = canvasHeight - with(density) { bottomPadding.toPx() }
+                            )
+                            
+                            if (value > 0 || isTouched) {
+                                drawPath(barPath, gradient)
+                            }
+                            
+                            if (isTouched && value > 0) {
+                                drawContext.canvas.nativeCanvas.apply {
+                                    val valuePaint = android.graphics.Paint().apply {
+                                        color = android.graphics.Color.WHITE
+                                        textSize = with(density) { 10.sp.toPx() }
+                                        textAlign = android.graphics.Paint.Align.CENTER
+                                        isAntiAlias = true
+                                        isFakeBoldText = true
+                                    }
+                                    drawText(
+                                        value.toInt().toString(),
+                                        x + barWidthPx / 2,
+                                        y - 6f,
+                                        valuePaint
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            Spacer(Modifier.height(DesignTokens.Spacing.sm))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "最大: ${values.maxOrNull()?.toInt() ?: 0}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textMuted
+                )
+                
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Swipe,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = colors.textMuted.copy(alpha = 0.6f)
+                    )
+                    Text(
+                        text = "左右滑动查看",
+                        fontSize = 10.sp,
+                        color = colors.textMuted.copy(alpha = 0.6f)
+                    )
+                }
+                
+                Text(
+                    text = "平均: ${String.format("%.1f", values.average())}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textMuted
+                )
+            }
+        }
+    }
 }

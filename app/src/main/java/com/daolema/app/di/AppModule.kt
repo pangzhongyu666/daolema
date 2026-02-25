@@ -1,8 +1,10 @@
 package com.daolema.app.di
 
 import android.content.Context
+import com.daolema.app.backup.CloudBackupManager
 import com.daolema.app.data.db.AppDatabase
 import com.daolema.app.data.db.dao.*
+import com.daolema.app.notification.NotificationHelper
 import com.daolema.app.security.KeyManager
 import dagger.Module
 import dagger.Provides
@@ -36,4 +38,22 @@ object AppModule {
 
     @Provides
     fun provideStreakDao(db: AppDatabase): StreakDao = db.streakDao()
+
+    @Provides
+    @Singleton
+    fun provideNotificationHelper(@ApplicationContext context: Context): NotificationHelper {
+        return NotificationHelper(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCloudBackupManager(
+        @ApplicationContext context: Context,
+        recordDao: RecordDao,
+        streakDao: StreakDao,
+        challengeDao: ChallengeDao,
+        achievementDao: AchievementDao
+    ): CloudBackupManager {
+        return CloudBackupManager(context, recordDao, streakDao, challengeDao, achievementDao)
+    }
 }

@@ -26,6 +26,9 @@ interface RecordDao {
     @Query("SELECT * FROM records ORDER BY timestamp DESC")
     suspend fun getAll(): List<Record>
 
+    @Query("SELECT * FROM records ORDER BY timestamp DESC")
+    fun getAllSync(): List<Record>
+
     @Query("SELECT * FROM records WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC")
     fun getByRange(start: Long, end: Long): Flow<List<Record>>
 

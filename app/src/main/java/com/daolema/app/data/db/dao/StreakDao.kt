@@ -18,8 +18,14 @@ interface StreakDao {
     @Query("SELECT * FROM streaks ORDER BY startTime DESC")
     suspend fun getAll(): List<StreakRecord>
 
+    @Query("SELECT * FROM streaks ORDER BY startTime DESC")
+    fun getAllSync(): List<StreakRecord>
+
     @Query("SELECT * FROM streaks WHERE endTime IS NULL LIMIT 1")
     suspend fun getActive(): StreakRecord?
+
+    @Query("SELECT * FROM streaks WHERE endTime IS NULL ORDER BY startTime DESC LIMIT 1")
+    fun getLatestSync(): StreakRecord?
 
     @Query("SELECT MAX(daysCount) FROM streaks")
     suspend fun getLongestDays(): Int?
