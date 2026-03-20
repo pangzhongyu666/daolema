@@ -12,9 +12,11 @@ import com.daolema.app.data.db.dao.StreakDao
 import com.daolema.app.data.export.ExportManager
 import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.domain.usecase.ExportDataUseCase
-import com.daolema.app.notification.NotificationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -27,7 +29,6 @@ class SettingsViewModel @Inject constructor(
     private val challengeDao: ChallengeDao,
     private val achievementDao: AchievementDao,
     private val cloudBackupManager: CloudBackupManager,
-    private val notificationHelper: NotificationHelper,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -40,8 +41,7 @@ class SettingsViewModel @Inject constructor(
         val isDailySummaryEnabled: Boolean = true,
         val isGoalWarningEnabled: Boolean = true,
         val isRiskAlertEnabled: Boolean = true,
-        val streakNotificationEnabled: Boolean = true,
-        val userNickname: String = "导了吗用户",
+        val userNickname: String = "�û�",
         val userAvatarUri: String? = null,
         val exportResult: String? = null,
         val importResult: String? = null,
@@ -93,11 +93,6 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            prefs.streakNotificationEnabled.collect { enabled ->
-                _uiState.update { it.copy(streakNotificationEnabled = enabled) }
-            }
-        }
-        viewModelScope.launch {
             prefs.userNickname.collect { nickname ->
                 _uiState.update { it.copy(userNickname = nickname) }
             }
@@ -141,35 +136,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { prefs.update(AppPreferences.IS_RISK_ALERT_ENABLED, enabled) }
     }
 
-    fun setStreakNotificationEnabled(enabled: Boolean) {
-        viewModelScope.launch { 
-            prefs.update(AppPreferences.STREAK_NOTIFICATION_ENABLED, enabled)
-            if (enabled) {
-                NotificationHelper.scheduleDailyNotification(context)
-            } else {
-                NotificationHelper.cancelDailyNotification(context)
-            }
-        }
-    }
-
-    fun sendTestNotification() {
-        viewModelScope.launch {
-            try {
-                val streak = streakDao.getLatestSync()
-                val streakDays = streak?.daysCount ?: 3
-                notificationHelper.sendTestNotification(streakDays)
-            } catch (e: Exception) {
-                notificationHelper.sendTestNotification(3)
-            }
-        }
-    }
-
     fun setUserNickname(nickname: String) {
         viewModelScope.launch { prefs.update(AppPreferences.USER_NICKNAME, nickname) }
     }
 
     fun setUserAvatarUri(uri: String?) {
-        viewModelScope.launch { 
+        viewModelScope.launch {
             if (uri != null) {
                 prefs.update(AppPreferences.USER_AVATAR_URI, uri)
             }
@@ -185,9 +157,9 @@ class SettingsViewModel @Inject constructor(
                     exportDataUseCase.exportJson()
                 }
                 writeUri(uri, data)
-                _uiState.update { it.copy(exportResult = "导出成功") }
+                _uiState.update { it.copy(exportResult = "�����ɹ�") }
             } catch (e: Exception) {
-                _uiState.update { it.copy(exportResult = "导出失败: ${e.message}") }
+                _uiState.update { it.copy(exportResult = "����ʧ��: ${e.message}") }
             }
         }
     }
@@ -197,26 +169,28 @@ class SettingsViewModel @Inject constructor(
             try {
                 val content = readUri(uri)
                 val isJson = content.trim().startsWith("{")
-                
+
                 if (isJson) {
                     val records = ExportManager.parseRecordsFromJson(content)
                     val streaks = ExportManager.parseStreaksFromJson(content)
                     val achievements = ExportManager.parseAchievementsFromJson(content)
                     val challenges = ExportManager.parseChallengesFromJson(content)
-                    
+
                     records.forEach { recordDao.insert(it) }
                     streaks.forEach { streakDao.insert(it) }
                     achievements.forEach { achievementDao.unlock(it) }
                     challenges.forEach { challengeDao.insert(it) }
-                    
-                    _uiState.update { it.copy(importResult = "成功导入 ${records.size} 条记录、${streaks.size} 条连续记录、${achievements.size} 个成就、${challenges.size} 个挑战") }
+
+                    _uiState.update {
+                        it.copy(importResult = "�ɹ����� ${records.size} ����¼��${streaks.size} ��������¼��${achievements.size} ���ɾ͡�${challenges.size} ����ս")
+                    }
                 } else {
                     val records = ExportManager.importCsv(content)
                     records.forEach { recordDao.insert(it) }
-                    _uiState.update { it.copy(importResult = "成功导入 ${records.size} 条记录") }
+                    _uiState.update { it.copy(importResult = "�ɹ����� ${records.size} ����¼") }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(importResult = "导入失败: ${e.message}") }
+                _uiState.update { it.copy(importResult = "����ʧ��: ${e.message}") }
             }
         }
     }
@@ -229,9 +203,9 @@ class SettingsViewModel @Inject constructor(
                 streakDao.deleteAll()
                 challengeDao.deleteAll()
                 achievementDao.deleteAll()
-                _uiState.update { it.copy(isClearing = false, exportResult = "数据已清除") }
+                _uiState.update { it.copy(isClearing = false, exportResult = "���������") }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isClearing = false, exportResult = "清除失败: ${e.message}") }
+                _uiState.update { it.copy(isClearing = false, exportResult = "���ʧ��: ${e.message}") }
             }
         }
     }
@@ -245,7 +219,7 @@ class SettingsViewModel @Inject constructor(
     private fun readUri(uri: Uri): String {
         return context.contentResolver.openInputStream(uri)?.use { input ->
             input.bufferedReader(Charsets.UTF_8).readText()
-        } ?: throw Exception("无法读取文件")
+        } ?: throw Exception("�޷���ȡ�ļ�")
     }
 
     fun clearExportResult() = _uiState.update { it.copy(exportResult = null) }

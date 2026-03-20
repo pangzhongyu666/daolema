@@ -2,7 +2,12 @@ package com.daolema.app.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +35,6 @@ class AppPreferences @Inject constructor(
         val IS_AUTO_BACKUP_ENABLED = booleanPreferencesKey("is_auto_backup_enabled")
         val IS_CLOUD_BACKUP_ENABLED = booleanPreferencesKey("is_cloud_backup_enabled")
         val LAST_CLOUD_BACKUP_TIME = longPreferencesKey("last_cloud_backup_time")
-        val STREAK_NOTIFICATION_ENABLED = booleanPreferencesKey("streak_notification_enabled")
-        val STREAK_NOTIFICATION_DAYS = stringPreferencesKey("streak_notification_days")
         val USER_NICKNAME = stringPreferencesKey("user_nickname")
         val USER_AVATAR_URI = stringPreferencesKey("user_avatar_uri")
         val CUSTOM_TAGS = stringPreferencesKey("custom_tags")
@@ -50,12 +53,12 @@ class AppPreferences @Inject constructor(
     val isAutoBackupEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_AUTO_BACKUP_ENABLED] ?: false }
     val isCloudBackupEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_CLOUD_BACKUP_ENABLED] ?: false }
     val lastCloudBackupTime: Flow<Long> = context.dataStore.data.map { it[LAST_CLOUD_BACKUP_TIME] ?: 0L }
-    val streakNotificationEnabled: Flow<Boolean> = context.dataStore.data.map { it[STREAK_NOTIFICATION_ENABLED] ?: true }
-    val streakNotificationDays: Flow<String> = context.dataStore.data.map { it[STREAK_NOTIFICATION_DAYS] ?: "3,7,14,30,60,90" }
-    val userNickname: Flow<String> = context.dataStore.data.map { it[USER_NICKNAME] ?: "导了吗用户" }
+    val userNickname: Flow<String> = context.dataStore.data.map { it[USER_NICKNAME] ?: "�û�" }
     val userAvatarUri: Flow<String?> = context.dataStore.data.map { it[USER_AVATAR_URI] }
     val customTags: Flow<List<String>> = context.dataStore.data.map {
-        (it[CUSTOM_TAGS] ?: "睡前,午后,清晨,周末,工作日,压力大,无聊,饮酒后,游戏后").split(",").filter { tag -> tag.isNotBlank() }
+        (it[CUSTOM_TAGS] ?: "˯ǰ,���,�峿,��ĩ,����ʱ,ѹ����,����,���ƺ�,��Ϸ��")
+            .split(",")
+            .filter { tag -> tag.isNotBlank() }
     }
 
     suspend fun <T> update(key: Preferences.Key<T>, value: T) {

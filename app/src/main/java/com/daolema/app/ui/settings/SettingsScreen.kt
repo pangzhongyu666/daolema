@@ -180,22 +180,6 @@ fun SettingsScreen(
                 ) 
             }
             
-            item { SettingsSection(title = "通知") {
-                SettingsToggleItem(
-                    icon = Icons.Rounded.Notifications,
-                    title = "连续天数提醒",
-                    subtitle = "连续3天以上时每天早上8点提醒",
-                    checked = uiState.streakNotificationEnabled,
-                    onCheckedChange = { viewModel.setStreakNotificationEnabled(it) }
-                )
-                HorizontalDivider(color = colors.borderDefault.copy(alpha = 0.3f))
-                SettingsClickableItem(
-                    icon = Icons.Rounded.NotificationImportant,
-                    title = "测试通知",
-                    subtitle = "点击发送测试通知",
-                    onClick = { viewModel.sendTestNotification() }
-                )
-            }}
             
             item { SettingsSection(title = "外观") {
                 SettingsClickableItem(
