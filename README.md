@@ -105,8 +105,6 @@ app/src/main/java/com/daolema/app/
 
 </details>
 
-更详尽的模块说明可参考 [PROJECT_DOC.md](./PROJECT_DOC.md)。
-
 ## 💻 本地开发与构建
 
 ### 环境要求

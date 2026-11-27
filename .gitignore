@@ -14,7 +14,10 @@
 .cxx
 local.properties
 /.trae
-/.kotlin/sessions
+/.agent
+/.kotlin/
+/.idea/
+/.vscode/
 /.gradle-home
 /build-log*.txt
 
