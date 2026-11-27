@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
 fun AppLockScreen(
     pinLength: Int,
     biometricEnabled: Boolean,
+    appTitle: String = "导了吗",
     onPinSubmit: (String) -> Boolean,
     onBiometricUnlock: () -> Unit,
     modifier: Modifier = Modifier
@@ -73,7 +74,7 @@ fun AppLockScreen(
         if (input.length >= 4) {
             if (!onPinSubmit(input)) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                errorText = "PIN 码不正确，请重试"
+                errorText = "PIN 码错误，请重试"
                 input = ""
                 triggerShake()
             }
@@ -123,7 +124,7 @@ fun AppLockScreen(
         Spacer(Modifier.height(DesignTokens.Spacing.lg))
 
         Text(
-            text = "导了吗",
+            text = appTitle,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = colors.textPrimary
@@ -132,7 +133,7 @@ fun AppLockScreen(
         Spacer(Modifier.height(6.dp))
 
         Text(
-            text = errorText ?: "输入 PIN 码解锁",
+            text = errorText ?: "请输入 PIN 码",
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = if (errorText != null) colors.danger else colors.textSecondary

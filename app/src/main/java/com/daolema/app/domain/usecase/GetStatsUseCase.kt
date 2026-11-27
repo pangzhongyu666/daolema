@@ -67,6 +67,8 @@ class GetStatsUseCase @Inject constructor(
             .map { it.timestamp to it.mood!!.toFloat() }
 
         val moodDistribution = moods.groupingBy { it }.eachCount()
+        val tagStats = InsightEngine.analyzeTags(records)
+        val taggedRecordCount = records.count { !it.tags.isNullOrBlank() }
         val insights = InsightEngine.generate(allRecords)
 
         val sorted = records.sortedBy { it.timestamp }
@@ -99,6 +101,8 @@ class GetStatsUseCase @Inject constructor(
             calendarData = calendarData,
             moodTrend = moodTrend,
             moodDistribution = moodDistribution,
+            tagStats = tagStats,
+            taggedRecordCount = taggedRecordCount,
             insights = insights,
             avgIntervalDays = avgIntervalDays,
             challengeSuccessRate = challengeSuccessRate,

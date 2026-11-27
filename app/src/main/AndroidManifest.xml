@@ -19,12 +19,93 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Daolema">
+            android:theme="@style/Theme.Daolema" />
+
+        <!-- 默认启动入口 -->
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <!-- F7 伪装入口：清风笔记 -->
+        <activity-alias
+            android:name=".LauncherNotes"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_stealth_notes"
+            android:roundIcon="@drawable/ic_stealth_notes"
+            android:label="@string/stealth_name_notes"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- F7 伪装入口：极简日历 -->
+        <activity-alias
+            android:name=".LauncherCalendar"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_stealth_calendar"
+            android:roundIcon="@drawable/ic_stealth_calendar"
+            android:label="@string/stealth_name_calendar"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- F7 伪装入口：计算器 -->
+        <activity-alias
+            android:name=".LauncherCalculator"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_stealth_calculator"
+            android:roundIcon="@drawable/ic_stealth_calculator"
+            android:label="@string/stealth_name_calculator"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- F9 禅意桌面小组件：2x2 静心圆环 -->
+        <receiver
+            android:name=".widget.ZenRingWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_zen_ring_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_zen_ring_info" />
+        </receiver>
+
+        <!-- F9 禅意桌面小组件：4x2 节律微光 -->
+        <receiver
+            android:name=".widget.ZenRhythmWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_zen_rhythm_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_zen_rhythm_info" />
+        </receiver>
     </application>
 
 </manifest>

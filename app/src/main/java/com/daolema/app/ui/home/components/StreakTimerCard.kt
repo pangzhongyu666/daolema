@@ -16,11 +16,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,6 +51,9 @@ import java.util.Locale
 fun StreakTimerCard(
     streak: StreakState,
     challenge: Challenge?,
+    visualMode: String = "ring",
+    totalRootDays: Int = 0,
+    onToggleVisualMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
@@ -115,20 +121,48 @@ fun StreakTimerCard(
                     )
                 }
 
-                if (streak.longestDays > 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (streak.longestDays > 0) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                                .background(colors.bgTertiary)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "最长 ${streak.longestDays} 天",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(DesignTokens.Radius.full))
-                            .background(colors.bgTertiary)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .background(colors.accentPrimary.copy(alpha = 0.12f))
+                            .clickable(onClick = onToggleVisualMode)
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        Icon(
+                            imageVector = if (visualMode == "bamboo") Icons.Rounded.DonutLarge else Icons.Rounded.Spa,
+                            contentDescription = "切换视觉模式",
+                            modifier = Modifier.size(13.dp),
+                            tint = colors.accentPrimary
+                        )
                         Text(
-                            text = "最长 ${streak.longestDays} 天",
+                            text = if (visualMode == "bamboo") "数字环" else "青竹",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = colors.textSecondary
+                            color = colors.accentPrimary
                         )
                     }
                 }
@@ -136,79 +170,94 @@ fun StreakTimerCard(
 
             Spacer(Modifier.height(DesignTokens.Spacing.xl))
 
-            // 居中主视觉：呼吸圆环 + 翻牌式天数 + 精确时分秒
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier.size(176.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 6.dp.toPx()
-                        // 底轨
-                        drawArc(
-                            color = colors.bgTertiary,
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                        // 柔和呼吸光晕外圈
-                        if (streak.isActive) {
-                            drawArc(
-                                color = colors.accentPrimary.copy(alpha = ringAlpha * 0.35f),
-                                startAngle = -90f,
-                                sweepAngle = animatedSweep,
-                                useCenter = false,
-                                style = Stroke(width = strokePx * 1.9f, cap = StrokeCap.Round)
-                            )
-                            drawArc(
-                                color = colors.accentPrimary,
-                                startAngle = -90f,
-                                sweepAngle = animatedSweep,
-                                useCenter = false,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.Center
+            // 居中主视觉：支持「呼吸数字环」与「心境青竹」平滑切换
+            AnimatedContent(
+                targetState = visualMode == "bamboo",
+                transitionSpec = {
+                    fadeIn(AppMotion.quickFade(220)).togetherWith(fadeOut(AppMotion.quickFade(160)))
+                },
+                label = "home_visual_mode"
+            ) { isBamboo ->
+                if (isBamboo) {
+                    MindBambooVisual(
+                        streak = streak,
+                        totalRootDays = totalRootDays
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier.size(176.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            RollingNumber(
-                                value = streak.currentDays,
-                                fontSize = 52,
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = "天",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textSecondary,
-                                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
-                            )
-                        }
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val strokePx = 6.dp.toPx()
+                                // 底轨
+                                drawArc(
+                                    color = colors.bgTertiary,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                )
+                                // 柔和呼吸光晕外圈
+                                if (streak.isActive) {
+                                    drawArc(
+                                        color = colors.accentPrimary.copy(alpha = ringAlpha * 0.35f),
+                                        startAngle = -90f,
+                                        sweepAngle = animatedSweep,
+                                        useCenter = false,
+                                        style = Stroke(width = strokePx * 1.9f, cap = StrokeCap.Round)
+                                    )
+                                    drawArc(
+                                        color = colors.accentPrimary,
+                                        startAngle = -90f,
+                                        sweepAngle = animatedSweep,
+                                        useCenter = false,
+                                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                    )
+                                }
+                            }
 
-                        Spacer(Modifier.height(6.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(
+                                    verticalAlignment = Alignment.Bottom,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    RollingNumber(
+                                        value = streak.currentDays,
+                                        fontSize = 52,
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = "天",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.textSecondary,
+                                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+                                    )
+                                }
 
-                        // 精确时分秒胶囊
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(DesignTokens.Radius.full))
-                                .background(colors.bgTertiary.copy(alpha = 0.85f))
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            SmallTimeUnit(value = streak.currentHours, suffix = "时")
-                            Text(":", fontSize = 12.sp, color = colors.textMuted)
-                            SmallTimeUnit(value = streak.currentMinutes, suffix = "分")
-                            Text(":", fontSize = 12.sp, color = colors.textMuted)
-                            SmallTimeUnit(value = streak.currentSeconds, suffix = "秒", highlight = streak.isActive)
+                                Spacer(Modifier.height(6.dp))
+
+                                // 精确时分秒胶囊
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                                        .background(colors.bgTertiary.copy(alpha = 0.85f))
+                                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    SmallTimeUnit(value = streak.currentHours, suffix = "时")
+                                    Text(":", fontSize = 12.sp, color = colors.textMuted)
+                                    SmallTimeUnit(value = streak.currentMinutes, suffix = "分")
+                                    Text(":", fontSize = 12.sp, color = colors.textMuted)
+                                    SmallTimeUnit(value = streak.currentSeconds, suffix = "秒", highlight = streak.isActive)
+                                }
+                            }
                         }
                     }
                 }

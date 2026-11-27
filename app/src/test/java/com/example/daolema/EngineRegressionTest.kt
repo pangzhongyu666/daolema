@@ -2,16 +2,21 @@ package com.daolema.app.domain.engine
 
 import com.daolema.app.data.db.entity.Achievement
 import com.daolema.app.data.db.entity.Challenge
+import com.daolema.app.data.db.entity.Goal
 import com.daolema.app.data.db.entity.Record
 import com.daolema.app.data.db.entity.StreakRecord
 import com.daolema.app.data.export.ExportManager
 import com.daolema.app.domain.model.AchievementDef
+import com.daolema.app.domain.model.GoalEvaluator
+import com.daolema.app.domain.model.GoalType
 import com.daolema.app.domain.model.InsightLevel
 import com.daolema.app.domain.model.RiskLevel
+import com.daolema.app.widget.ZenWidgetSync
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -246,6 +251,75 @@ class EngineRegressionTest {
         assertEquals(1, parsed.challenges.size)
         assertEquals("beginner", parsed.achievements.first().id)
         assertEquals(7, parsed.challenges.first().targetDays)
+    }
+
+    // endregion
+
+    // region F10 Tag Attribution & F3 Goals & F9 Widget Mask
+
+    @Test
+    fun `insight engine computes tag attribution and low mood warning`() {
+        val records = listOf(
+            recordAt(0, mood = 2).copy(tags = "压力大,刷手机"),
+            recordAt(1, mood = 2).copy(tags = "压力大"),
+            recordAt(2, mood = 5).copy(tags = "洗澡"),
+            recordAt(3, mood = 5).copy(tags = "洗澡"),
+            recordAt(4, mood = 4).copy(tags = "压力大")
+        )
+
+        val tagStats = InsightEngine.analyzeTags(records)
+        assertEquals("压力大", tagStats.first().tag)
+        assertEquals(3, tagStats.first().count)
+        assertEquals(60, tagStats.first().sharePercent)
+
+        val insights = InsightEngine.generate(records)
+        val tagInsight = insights.first { it.title == "高频诱因" }
+        assertEquals(InsightLevel.WARNING, tagInsight.level)
+        assertTrue(tagInsight.description.contains("压力大"))
+    }
+
+    @Test
+    fun `goal evaluator evaluates weekly limit, monthly limit, and min interval`() {
+        val goals = listOf(
+            Goal(id = 1, type = GoalType.WEEKLY_LIMIT.key, value = 2),
+            Goal(id = 2, type = GoalType.MONTHLY_LIMIT.key, value = 6),
+            Goal(id = 3, type = GoalType.MIN_INTERVAL_DAYS.key, value = 5)
+        )
+
+        val progress = GoalEvaluator.evaluate(
+            goals = goals,
+            weekCount = 1,
+            monthCount = 7,
+            currentStreakDays = 5,
+            hasRecords = true
+        )
+
+        assertEquals(3, progress.size)
+        assertTrue(progress[0].isWithinPlan) // weekly 1 <= 2
+        assertFalse(progress[1].isWithinPlan) // monthly 7 > 6
+        assertTrue(progress[2].isWithinPlan) // interval 5 >= 5
+    }
+
+    @Test
+    fun `zen widget recent 7 day mask shifts cleanly across days`() {
+        val today = LocalDate.of(2026, 11, 28)
+        val todayTs = today.atTime(10, 0).atZone(zone).toInstant().toEpochMilli()
+        val threeDaysAgoTs = today.minusDays(3).atTime(10, 0).atZone(zone).toInstant().toEpochMilli()
+
+        val mask = ZenWidgetSync.computeRecent7DaysMask(
+            records = listOf(Record(timestamp = todayTs), Record(timestamp = threeDaysAgoTs)),
+            today = today
+        )
+        val steadyToday = ZenWidgetSync.decodeSteadyDays(mask, today.toString(), today)
+        assertEquals(7, steadyToday.size)
+        assertFalse(steadyToday[6]) // today has record
+        assertFalse(steadyToday[3]) // 3 days ago has record
+        assertTrue(steadyToday[5])  // yesterday steady
+
+        // Next day: previous "today" shifts to index 5, new today (index 6) is steady
+        val steadyTomorrow = ZenWidgetSync.decodeSteadyDays(mask, today.toString(), today.plusDays(1))
+        assertTrue(steadyTomorrow[6])
+        assertFalse(steadyTomorrow[5])
     }
 
     // endregion

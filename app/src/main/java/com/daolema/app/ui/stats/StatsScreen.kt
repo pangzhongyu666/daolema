@@ -59,7 +59,7 @@ fun StatsScreen(
     ) {
         CollapsibleTopBar(
             title = "统计",
-            subtitle = "看见规律，更温柔地了解自己",
+            subtitle = "看见规律，温柔了解自己",
             isCollapsed = false,
             modifier = Modifier.statusBarsPadding()
         )
@@ -130,6 +130,14 @@ private fun OverviewContent(uiState: StatsViewModel.UiState) {
                 MoodDistributionSection(moodDistribution = stats.moodDistribution)
             }
 
+            item(key = "tag_attribution") {
+                TagAttributionSection(
+                    tagStats = stats.tagStats,
+                    taggedRecordCount = stats.taggedRecordCount,
+                    overallAvgMood = stats.avgMood
+                )
+            }
+
             if (stats.insights.isNotEmpty()) {
                 item(key = "insights_header") {
                     SectionHeader(
@@ -160,6 +168,7 @@ private fun InsightCard(insight: Insight) {
         "trend_up" -> Icons.AutoMirrored.Rounded.TrendingUp
         "rhythm" -> Icons.Rounded.Timeline
         "mood" -> Icons.Rounded.SentimentSatisfied
+        "tag" -> Icons.Rounded.LocalOffer
         else -> Icons.Rounded.Lightbulb
     }
 

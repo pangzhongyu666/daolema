@@ -1,19 +1,27 @@
 package com.daolema.app.ui.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daolema.app.data.db.entity.Challenge
+import com.daolema.app.data.db.entity.Goal
 import com.daolema.app.data.db.entity.Record
 import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.data.repository.ChallengeRepository
+import com.daolema.app.data.repository.GoalRepository
 import com.daolema.app.data.repository.RecordRepository
 import com.daolema.app.domain.model.AchievementDef
+import com.daolema.app.domain.model.GoalEvaluator
+import com.daolema.app.domain.model.GoalProgress
 import com.daolema.app.domain.model.RiskPrediction
 import com.daolema.app.domain.model.StreakState
 import com.daolema.app.domain.usecase.CheckAchievementsUseCase
 import com.daolema.app.domain.usecase.ObserveStreakUseCase
 import com.daolema.app.domain.usecase.PredictRiskUseCase
+import com.daolema.app.security.StealthPreset
+import com.daolema.app.widget.ZenWidgetSync
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,9 +31,11 @@ class HomeViewModel @Inject constructor(
     private val observeStreakUseCase: ObserveStreakUseCase,
     private val recordRepo: RecordRepository,
     private val challengeRepo: ChallengeRepository,
+    private val goalRepo: GoalRepository,
     private val checkAchievementsUseCase: CheckAchievementsUseCase,
     private val predictRiskUseCase: PredictRiskUseCase,
-    private val prefs: AppPreferences
+    private val prefs: AppPreferences,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     data class UiState(
@@ -38,13 +48,20 @@ class HomeViewModel @Inject constructor(
         val newAchievements: List<AchievementDef> = emptyList(),
         val relapseMessage: String? = null,
         val activeChallenge: Challenge? = null,
+        val goalProgressList: List<GoalProgress> = emptyList(),
+        val visualMode: String = "ring",
+        val totalRootDays: Int = 0,
+        val homeTitle: String = "导了吗",
         val showDetailSheet: Boolean = false,
+        val editingRecord: Record? = null,
         val customTags: List<String> = emptyList(),
         val quickRecordedToast: Boolean = false
     )
 
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    private val latestGoals = MutableStateFlow<List<Goal>>(emptyList())
 
     init {
         viewModelScope.launch {
@@ -67,26 +84,113 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(customTags = tags) }
             }
         }
-        // 记录在任何页面变动时（如补记、删除、导入），同步刷新周期计数与风险预测。
         viewModelScope.launch {
-            recordRepo.getAllFlow().collect {
-                refreshCountsAndRisk()
+            prefs.homeVisualMode.collect { mode ->
+                _uiState.update { it.copy(visualMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.stealthPreset.collect { presetKey ->
+                val title = StealthPreset.fromKey(presetKey).displayTitle
+                _uiState.update { it.copy(homeTitle = title) }
+            }
+        }
+        viewModelScope.launch {
+            goalRepo.getActiveGoals().collect { goals ->
+                latestGoals.value = goals
+                refreshGoalProgress()
+            }
+        }
+        // 记录在任何页面变动时（如补记、编辑、删除、导入），同步刷新周期计数、风险预测、竹根天数、节律目标与小组件。
+        viewModelScope.launch {
+            recordRepo.getAllFlow().collect { allRecords ->
+                refreshCountsAndRisk(allRecords)
+                ZenWidgetSync.syncFromRecords(context, prefs, allRecords)
             }
         }
     }
 
-    private suspend fun refreshCountsAndRisk() {
+    private suspend fun refreshCountsAndRisk(allRecords: List<Record>) {
         val today = recordRepo.countToday()
         val week = recordRepo.countThisWeek()
         val month = recordRepo.countThisMonth()
         val risk = predictRiskUseCase()
+        val currentStreakDays = recordRepo.getCurrentStreakDays()
+        val pastStreakDays = recordRepo.getAllStreaks().sumOf { it.daysCount }
+        val totalRootDays = (pastStreakDays + currentStreakDays).coerceAtLeast(0)
+        val evaluatedGoals = GoalEvaluator.evaluate(
+            goals = latestGoals.value,
+            weekCount = week,
+            monthCount = month,
+            currentStreakDays = currentStreakDays,
+            hasRecords = allRecords.isNotEmpty()
+        )
         _uiState.update {
             it.copy(
                 todayCount = today,
                 weekCount = week,
                 monthCount = month,
-                risk = risk
+                risk = risk,
+                totalRootDays = totalRootDays,
+                goalProgressList = evaluatedGoals
             )
+        }
+    }
+
+    private suspend fun refreshGoalProgress() {
+        val week = recordRepo.countThisWeek()
+        val month = recordRepo.countThisMonth()
+        val currentStreakDays = recordRepo.getCurrentStreakDays()
+        val hasRecords = recordRepo.totalCount() > 0
+        val evaluatedGoals = GoalEvaluator.evaluate(
+            goals = latestGoals.value,
+            weekCount = week,
+            monthCount = month,
+            currentStreakDays = currentStreakDays,
+            hasRecords = hasRecords
+        )
+        _uiState.update { it.copy(goalProgressList = evaluatedGoals) }
+    }
+
+    fun toggleVisualMode() {
+        val next = if (_uiState.value.visualMode == "bamboo") "ring" else "bamboo"
+        viewModelScope.launch {
+            prefs.update(AppPreferences.HOME_VISUAL_MODE, next)
+        }
+    }
+
+    fun addCustomTag(tag: String) {
+        viewModelScope.launch { prefs.addCustomTag(tag) }
+    }
+
+    fun startEditRecord(record: Record) = _uiState.update { it.copy(editingRecord = record) }
+    fun dismissEditRecord() = _uiState.update { it.copy(editingRecord = null) }
+
+    fun updateRecord(
+        original: Record,
+        timestamp: Long,
+        duration: Int?,
+        mood: Int?,
+        note: String?,
+        tags: List<String>
+    ) {
+        viewModelScope.launch {
+            recordRepo.updateRecord(
+                original.copy(
+                    timestamp = timestamp,
+                    duration = duration,
+                    mood = mood,
+                    note = note?.takeIf { it.isNotBlank() },
+                    tags = tags.joinToString(",").takeIf { it.isNotBlank() }
+                )
+            )
+            val newAchievements = checkAchievementsUseCase()
+            _uiState.update {
+                it.copy(
+                    editingRecord = null,
+                    newAchievements = newAchievements
+                )
+            }
         }
     }
 
@@ -142,6 +246,6 @@ class HomeViewModel @Inject constructor(
     fun dismissRelapse() = _uiState.update { it.copy(relapseMessage = null) }
 
     private fun generateRelapseMessage(previousDays: Int): String {
-        return "上一段你坚持了 $previousDays 天，这已经是很棒的积累。\n记录下来，调整呼吸，重新开始就好。"
+        return "上一段你坚持了 $previousDays 天，这已是很好的积累。\n调整呼吸，重新出发就好。"
     }
 }

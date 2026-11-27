@@ -65,6 +65,9 @@ fun SettingsScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showTimeoutDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showStealthDialog by remember { mutableStateOf(false) }
+    var showWidgetTitleDialog by remember { mutableStateOf(false) }
+    var showTagManageDialog by remember { mutableStateOf(false) }
     var biometricMessage by remember { mutableStateOf<String?>(null) }
     var pinDialogMode by remember { mutableStateOf(PinDialogMode.SET) }
     val activity = LocalActivity.current as? FragmentActivity
@@ -170,6 +173,38 @@ fun SettingsScreen(
         AboutDialog(onDismiss = { showAboutDialog = false })
     }
 
+    if (showStealthDialog) {
+        StealthPresetDialog(
+            currentPreset = uiState.stealthPreset,
+            onDismiss = { showStealthDialog = false },
+            onConfirm = { preset ->
+                viewModel.setStealthPreset(preset)
+                showStealthDialog = false
+            }
+        )
+    }
+
+    if (showWidgetTitleDialog) {
+        WidgetTitleDialog(
+            currentTitle = uiState.widgetTitle,
+            onDismiss = { showWidgetTitleDialog = false },
+            onConfirm = { newTitle ->
+                viewModel.setWidgetTitle(newTitle)
+                showWidgetTitleDialog = false
+            }
+        )
+    }
+
+    if (showTagManageDialog) {
+        TagManageDialog(
+            tags = uiState.customTags,
+            onAddTag = viewModel::addCustomTag,
+            onRemoveTag = viewModel::removeCustomTag,
+            onResetDefault = viewModel::resetDefaultTags,
+            onDismiss = { showTagManageDialog = false }
+        )
+    }
+
     if (biometricMessage != null) {
         AlertDialog(
             onDismissRequest = { biometricMessage = null },
@@ -231,7 +266,7 @@ fun SettingsScreen(
     ) {
         CollapsibleTopBar(
             title = "设置",
-            subtitle = "隐私与个性化偏好",
+            subtitle = "隐私与偏好",
             isCollapsed = isScrolled,
             modifier = Modifier.statusBarsPadding()
         )
@@ -252,23 +287,56 @@ fun SettingsScreen(
                 SettingsSection(title = "外观") {
                     SettingsClickableItem(
                         icon = Icons.Rounded.DarkMode,
-                        title = "主题风格",
+                        title = "主题",
                         subtitle = when (uiState.darkMode) {
-                            "dark" -> "深色（松烟墨）"
-                            "light" -> "浅色（宣纸暖白）"
+                            "dark" -> "松烟墨"
+                            "light" -> "宣纸暖白"
                             else -> "跟随系统"
                         },
                         onClick = { showThemeDialog = true }
+                    )
+                    AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsClickableItem(
+                        icon = Icons.Rounded.LocalOffer,
+                        title = "场景标签",
+                        subtitle = "共 ${uiState.customTags.size} 个",
+                        onClick = { showTagManageDialog = true }
+                    )
+                    AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsClickableItem(
+                        icon = Icons.Rounded.Widgets,
+                        title = "桌面小组件",
+                        subtitle = "标题：${uiState.widgetTitle}",
+                        onClick = { showWidgetTitleDialog = true }
                     )
                 }
             }
 
             item(key = "security") {
                 SettingsSection(title = "隐私与安全") {
+                    SettingsClickableItem(
+                        icon = Icons.Rounded.VisibilityOff,
+                        title = "应用伪装",
+                        subtitle = if (uiState.stealthPreset.isDisguised) {
+                            uiState.stealthPreset.displayTitle
+                        } else {
+                            "默认"
+                        },
+                        onClick = { showStealthDialog = true }
+                    )
+                    AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsToggleItem(
+                        icon = Icons.Rounded.PhonelinkLock,
+                        title = "防截屏与后台隐身",
+                        subtitle = "禁止截屏，遮挡多任务预览",
+                        checked = uiState.isScreenSecureEnabled,
+                        onCheckedChange = viewModel::setScreenSecureEnabled
+                    )
+                    AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SettingsToggleItem(
                         icon = Icons.Rounded.Lock,
                         title = "应用锁",
-                        subtitle = if (uiState.isAppLockEnabled) "已开启，返回应用时验证" else "未开启",
+                        subtitle = if (uiState.isAppLockEnabled) "已开启" else "未开启",
                         checked = uiState.isAppLockEnabled,
                         onCheckedChange = { enable ->
                             if (enable) {
@@ -285,7 +353,7 @@ fun SettingsScreen(
                         SettingsClickableItem(
                             icon = Icons.Rounded.Pin,
                             title = "修改 PIN 码",
-                            subtitle = "重新设置 4–6 位解锁密码",
+                            subtitle = "4–6 位数字",
                             onClick = {
                                 pinDialogMode = PinDialogMode.SET
                                 showPinDialog = true
@@ -294,37 +362,37 @@ fun SettingsScreen(
                         AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         SettingsClickableItem(
                             icon = Icons.Rounded.Timer,
-                            title = "自动锁定时机",
+                            title = "自动锁定",
                             subtitle = when (uiState.autoLockTimeout) {
-                                0 -> "切到后台立即锁定"
-                                30 -> "离开 30 秒后锁定"
-                                60 -> "离开 1 分钟后锁定"
-                                300 -> "离开 5 分钟后锁定"
-                                else -> "离开 ${uiState.autoLockTimeout} 秒后锁定"
+                                0 -> "立即"
+                                30 -> "30 秒后"
+                                60 -> "1 分钟后"
+                                300 -> "5 分钟后"
+                                else -> "${uiState.autoLockTimeout} 秒后"
                             },
                             onClick = { showTimeoutDialog = true }
                         )
                         AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         SettingsToggleItem(
                             icon = Icons.Rounded.Fingerprint,
-                            title = "生物识别解锁",
-                            subtitle = "优先使用指纹或人脸快速解锁",
+                            title = "生物识别",
+                            subtitle = "指纹或面容解锁",
                             checked = uiState.biometricEnabled,
                             onCheckedChange = { enable ->
                                 if (enable) {
                                     if (activity == null) {
-                                        biometricMessage = "当前界面不支持调起生物识别，请重试。"
+                                        biometricMessage = "暂不支持调起生物识别。"
                                     } else {
                                         when (BiometricHelper.biometricAvailability(activity)) {
                                             BiometricManager.BIOMETRIC_SUCCESS -> viewModel.setBiometricEnabled(true)
                                             BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
-                                                biometricMessage = "尚未录入指纹或人脸。请先在手机系统「设置 → 密码与安全」中录入。"
+                                                biometricMessage = "尚未录入指纹或面容，请先在系统「设置 → 密码与安全」中录入。"
                                             BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
-                                                biometricMessage = "当前设备没有指纹或人脸识别硬件。"
+                                                biometricMessage = "设备不支持生物识别。"
                                             BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
-                                                biometricMessage = "生物识别硬件暂时不可用，请稍后再试。"
+                                                biometricMessage = "生物识别暂不可用，请稍后重试。"
                                             else ->
-                                                biometricMessage = "生物识别不可用，请检查系统设置后重试。"
+                                                biometricMessage = "生物识别不可用，请检查系统设置。"
                                         }
                                     }
                                 } else {
@@ -337,25 +405,25 @@ fun SettingsScreen(
             }
 
             item(key = "data") {
-                SettingsSection(title = "本地数据") {
+                SettingsSection(title = "数据") {
                     SettingsClickableItem(
                         icon = Icons.Rounded.UploadFile,
                         title = "导出备份",
-                        subtitle = "支持 JSON 完整备份与 CSV 表格",
+                        subtitle = "JSON / CSV",
                         onClick = { showExportFormatDialog = true }
                     )
                     AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SettingsClickableItem(
                         icon = Icons.Rounded.Download,
                         title = "导入数据",
-                        subtitle = "从本地 JSON 或 CSV 文件恢复",
+                        subtitle = "从 JSON / CSV 恢复",
                         onClick = { importLauncher.launch(arrayOf("*/*")) }
                     )
                     AppDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SettingsClickableItem(
                         icon = Icons.Rounded.DeleteOutline,
-                        title = "清除所有数据",
-                        subtitle = "永久清空本地加密数据库",
+                        title = "清除数据",
+                        subtitle = "清空本地加密库",
                         isDestructive = true,
                         onClick = { showClearConfirm = true }
                     )
@@ -366,8 +434,8 @@ fun SettingsScreen(
                 SettingsSection(title = "关于") {
                     SettingsClickableItem(
                         icon = Icons.Rounded.Info,
-                        title = "关于导了吗",
-                        subtitle = "v${BuildConfig.VERSION_NAME} · 本地加密存储",
+                        title = "关于",
+                        subtitle = "v${BuildConfig.VERSION_NAME} · 本地加密",
                         onClick = { showAboutDialog = true }
                     )
                 }
@@ -438,7 +506,7 @@ private fun ProfileSection(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "点击修改昵称",
+                text = "修改昵称",
                 fontSize = 12.sp,
                 color = colors.textMuted
             )
@@ -485,9 +553,9 @@ private fun PinCodeDialog(
             Column {
                 Text(
                     text = when {
-                        mode == PinDialogMode.VERIFY -> "请输入当前 PIN 码以关闭应用锁"
-                        step == 1 -> "请输入 4–6 位数字密码"
-                        else -> "请再次输入相同的 PIN 码确认"
+                        mode == PinDialogMode.VERIFY -> "输入 PIN 码以关闭应用锁"
+                        step == 1 -> "输入 4–6 位数字"
+                        else -> "再次输入确认"
                     },
                     fontSize = 13.sp,
                     color = colors.textSecondary
@@ -538,7 +606,7 @@ private fun PinCodeDialog(
                         }
                         step == 1 && pin.length >= 4 -> step = 2
                         step == 2 && confirmPin == pin -> onConfirm(pin)
-                        else -> error = "两次输入的 PIN 码不一致"
+                        else -> error = "两次输入不一致"
                     }
                 },
                 enabled = when {

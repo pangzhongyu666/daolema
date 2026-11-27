@@ -40,7 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daolema.app.domain.model.GoalType
 import com.daolema.app.ui.components.AppCard
+import com.daolema.app.ui.components.AppDivider
 import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.components.SectionHeader
 import com.daolema.app.ui.home.components.*
@@ -87,7 +89,7 @@ fun HomeScreen(
 
     LaunchedEffect(uiState.quickRecordedToast) {
         if (uiState.quickRecordedToast) {
-            snackbarHostState.showSnackbar("已快速记下本次记录")
+            snackbarHostState.showSnackbar("已记下本次记录")
             viewModel.consumeQuickRecordedToast()
         }
     }
@@ -107,7 +109,19 @@ fun HomeScreen(
             onConfirm = { ts, dur, mood, note, tags ->
                 viewModel.recordWithDetails(ts, dur, mood, note, tags)
             },
-            presetTags = uiState.customTags
+            presetTags = uiState.customTags,
+            onAddCustomTag = viewModel::addCustomTag
+        )
+    }
+    uiState.editingRecord?.let { editing ->
+        RecordDetailSheet(
+            editingRecord = editing,
+            presetTags = uiState.customTags,
+            onAddCustomTag = viewModel::addCustomTag,
+            onDismiss = viewModel::dismissEditRecord,
+            onConfirm = { ts, dur, mood, note, tags ->
+                viewModel.updateRecord(editing, ts, dur, mood, note, tags)
+            }
         )
     }
 
@@ -122,7 +136,7 @@ fun HomeScreen(
                 .padding(innerPadding)
         ) {
             CollapsibleTopBar(
-                title = "导了吗",
+                title = uiState.homeTitle,
                 subtitle = greeting,
                 isCollapsed = isScrolled,
                 modifier = Modifier.statusBarsPadding()
@@ -137,7 +151,10 @@ fun HomeScreen(
                 item(key = "streak_card") {
                     StreakTimerCard(
                         streak = uiState.streak,
-                        challenge = uiState.activeChallenge
+                        challenge = uiState.activeChallenge,
+                        visualMode = uiState.visualMode,
+                        totalRootDays = uiState.totalRootDays,
+                        onToggleVisualMode = viewModel::toggleVisualMode
                     )
                 }
 
@@ -175,6 +192,7 @@ fun HomeScreen(
                     ) { record ->
                         RecentRecordItem(
                             record = record,
+                            onClick = { viewModel.startEditRecord(record) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -222,47 +240,110 @@ private fun PeriodStatsStrip(uiState: HomeViewModel.UiState) {
             .padding(horizontal = DesignTokens.Spacing.lg),
         elevation = DesignTokens.Elevation.sm
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = DesignTokens.Spacing.lg),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            stats.forEachIndexed { index, (label, count, accent) ->
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    AnimatedContent(
-                        targetState = count,
-                        transitionSpec = {
-                            (slideInVertically { it / 2 } + fadeIn(AppMotion.quickFade(160)))
-                                .togetherWith(slideOutVertically { -it / 2 } + fadeOut(AppMotion.quickFade(120)))
-                        },
-                        label = "stat_count_$index"
-                    ) { targetCount ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = DesignTokens.Spacing.lg),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                stats.forEachIndexed { index, (label, count, accent) ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        AnimatedContent(
+                            targetState = count,
+                            transitionSpec = {
+                                (slideInVertically { it / 2 } + fadeIn(AppMotion.quickFade(160)))
+                                    .togetherWith(slideOutVertically { -it / 2 } + fadeOut(AppMotion.quickFade(120)))
+                            },
+                            label = "stat_count_$index"
+                        ) { targetCount ->
+                            Text(
+                                text = targetCount.toString(),
+                                style = AppTextStyles.TabularDigit,
+                                fontSize = 22.sp,
+                                color = if (targetCount > 0) accent else colors.textPrimary
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            text = targetCount.toString(),
-                            style = AppTextStyles.TabularDigit,
-                            fontSize = 22.sp,
-                            color = if (targetCount > 0) accent else colors.textPrimary
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textMuted
                         )
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = label,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textMuted
-                    )
+                    if (index < stats.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(26.dp)
+                                .background(colors.borderSubtle)
+                        )
+                    }
                 }
-                if (index < stats.lastIndex) {
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(26.dp)
-                            .background(colors.borderSubtle)
-                    )
+            }
+
+            if (uiState.goalProgressList.isNotEmpty()) {
+                AppDivider(modifier = Modifier.padding(horizontal = DesignTokens.Spacing.lg))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    uiState.goalProgressList.forEach { goal ->
+                        val barColor = when {
+                            goal.type == GoalType.MIN_INTERVAL_DAYS ->
+                                if (goal.isWithinPlan) colors.success else colors.accentTertiary
+                            goal.isWithinPlan -> colors.accentPrimary
+                            else -> colors.warning
+                        }
+                        val animatedFraction by animateFloatAsState(
+                            targetValue = goal.progressFraction,
+                            animationSpec = AppMotion.gentleSpring(),
+                            label = "home_goal_${goal.goal.id}"
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = goal.type.title,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = goal.statusText,
+                                    fontSize = 11.sp,
+                                    color = barColor,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                                    .background(colors.bgTertiary)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(
+                                            animatedFraction.coerceAtLeast(if (goal.currentValue > 0) 0.04f else 0f)
+                                        )
+                                        .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                                        .background(barColor)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -411,7 +492,7 @@ private fun EmptyHomeHint(onRecordClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "点这里记下第一次，计时器与统计分析会自动开启",
+                    text = "点此记下第一笔，开启计时与统计",
                     fontSize = 12.sp,
                     color = colors.textSecondary
                 )

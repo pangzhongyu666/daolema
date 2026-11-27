@@ -37,13 +37,13 @@ fun RiskBanner(
     }
 
     val title = when (risk.riskLevel) {
-        RiskLevel.HIGH -> "此刻是你的高频时段，多留意状态"
-        RiskLevel.MEDIUM -> "接近常见波动时段"
-        RiskLevel.LOW -> "当前时段相对平稳"
+        RiskLevel.HIGH -> "高频时段，留意状态"
+        RiskLevel.MEDIUM -> "接近波动时段"
+        RiskLevel.LOW -> "当前平稳"
     }
 
     val hourRange = String.format(Locale.getDefault(), "%02d:00", risk.peakHour)
-    val detail = "历史峰值在 $hourRange 左右（共 ${risk.peakHourCount} 次），可以试试散步或喝杯水转移注意力"
+    val detail = "历史峰值在 $hourRange（${risk.peakHourCount} 次），试试起身散步或喝杯水"
 
     Row(
         modifier = modifier

@@ -3,7 +3,9 @@ package com.daolema.app.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daolema.app.data.db.entity.Record
+import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.data.repository.RecordRepository
+import com.daolema.app.domain.usecase.CheckAchievementsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -17,7 +19,9 @@ enum class SortOrder {
 
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
-    private val repo: RecordRepository
+    private val repo: RecordRepository,
+    private val prefs: AppPreferences,
+    private val checkAchievementsUseCase: CheckAchievementsUseCase
 ) : ViewModel() {
 
     data class UiState(
@@ -28,7 +32,9 @@ class HistoryViewModel @Inject constructor(
         val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
         val startDate: Long? = null,
         val endDate: Long? = null,
-        val scrollToTop: Boolean = false
+        val scrollToTop: Boolean = false,
+        val customTags: List<String> = AppPreferences.DEFAULT_TAGS,
+        val editingRecord: Record? = null
     )
 
     private val _uiState = MutableStateFlow(UiState())
@@ -36,6 +42,11 @@ class HistoryViewModel @Inject constructor(
 
     init {
         loadRecords()
+        viewModelScope.launch {
+            prefs.customTags.collect { tags ->
+                _uiState.update { it.copy(customTags = tags) }
+            }
+        }
     }
 
     private fun loadRecords() {
@@ -128,6 +139,41 @@ class HistoryViewModel @Inject constructor(
         }
 
         return state.copy(records = records)
+    }
+
+    fun startEditRecord(record: Record) {
+        _uiState.update { it.copy(editingRecord = record) }
+    }
+
+    fun dismissEditRecord() {
+        _uiState.update { it.copy(editingRecord = null) }
+    }
+
+    fun updateRecord(
+        original: Record,
+        timestamp: Long,
+        duration: Int?,
+        mood: Int?,
+        note: String?,
+        tags: List<String>
+    ) {
+        viewModelScope.launch {
+            repo.updateRecord(
+                original.copy(
+                    timestamp = timestamp,
+                    duration = duration,
+                    mood = mood,
+                    note = note?.takeIf { it.isNotBlank() },
+                    tags = tags.joinToString(",").takeIf { it.isNotBlank() }
+                )
+            )
+            checkAchievementsUseCase()
+            _uiState.update { it.copy(editingRecord = null) }
+        }
+    }
+
+    fun addCustomTag(tag: String) {
+        viewModelScope.launch { prefs.addCustomTag(tag) }
     }
 
     fun deleteRecord(record: Record) {

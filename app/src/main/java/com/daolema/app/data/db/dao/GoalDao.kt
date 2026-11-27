@@ -15,6 +15,12 @@ interface GoalDao {
     @Query("UPDATE goals SET isActive = 0 WHERE id = :id")
     suspend fun deactivate(id: Long)
 
+    @Query("UPDATE goals SET isActive = 0 WHERE type = :type AND isActive = 1")
+    suspend fun deactivateByType(type: String)
+
     @Query("SELECT * FROM goals")
     suspend fun getAll(): List<Goal>
+
+    @Query("DELETE FROM goals")
+    suspend fun deleteAll()
 }

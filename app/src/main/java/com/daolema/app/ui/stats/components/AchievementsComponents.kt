@@ -69,7 +69,7 @@ fun AchievementsList(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "成就收集进度",
+                            text = "成就进度",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary

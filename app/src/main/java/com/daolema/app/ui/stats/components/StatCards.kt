@@ -125,15 +125,15 @@ fun StatsOverviewCards(
                 modifier = Modifier.weight(1f),
                 title = "平均间隔",
                 value = if (avgIntervalDays > 0f) String.format(Locale.getDefault(), "%.1f 天", avgIntervalDays) else "—",
-                subtitle = "每次之间",
+                subtitle = "两次之间",
                 icon = Icons.Rounded.Timeline,
                 color = colors.accentSecondary
             )
             StatCard(
                 modifier = Modifier.weight(1f),
-                title = "挑战达成率",
+                title = "挑战达成",
                 value = if (totalChallenges > 0) "${challengeSuccessRate}%" else "—",
-                subtitle = if (totalChallenges > 0) "共 $totalChallenges 次挑战" else "尚未开启挑战",
+                subtitle = if (totalChallenges > 0) "共 $totalChallenges 次" else "未开启",
                 icon = Icons.Rounded.EmojiEvents,
                 color = colors.success
             )

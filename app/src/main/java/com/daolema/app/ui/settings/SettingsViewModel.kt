@@ -8,12 +8,16 @@ import androidx.room.withTransaction
 import com.daolema.app.data.db.AppDatabase
 import com.daolema.app.data.db.dao.AchievementDao
 import com.daolema.app.data.db.dao.ChallengeDao
+import com.daolema.app.data.db.dao.GoalDao
 import com.daolema.app.data.db.dao.RecordDao
 import com.daolema.app.data.db.dao.StreakDao
 import com.daolema.app.data.export.ExportManager
 import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.data.repository.RecordRepository
 import com.daolema.app.domain.usecase.ExportDataUseCase
+import com.daolema.app.security.StealthManager
+import com.daolema.app.security.StealthPreset
+import com.daolema.app.widget.ZenWidgetSync
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +40,7 @@ class SettingsViewModel @Inject constructor(
     private val streakDao: StreakDao,
     private val challengeDao: ChallengeDao,
     private val achievementDao: AchievementDao,
+    private val goalDao: GoalDao,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -47,6 +52,10 @@ class SettingsViewModel @Inject constructor(
         val autoLockTimeout: Int = 30,
         val userNickname: String = "用户",
         val userAvatarUri: String? = null,
+        val stealthPreset: StealthPreset = StealthPreset.NONE,
+        val isScreenSecureEnabled: Boolean = false,
+        val widgetTitle: String = "清心",
+        val customTags: List<String> = AppPreferences.DEFAULT_TAGS,
         val exportResult: String? = null,
         val importResult: String? = null,
         val isClearing: Boolean = false
@@ -83,10 +92,66 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            combine(
+                prefs.stealthPreset,
+                prefs.isScreenSecureEnabled,
+                prefs.widgetTitle,
+                prefs.customTags
+            ) { presetKey, screenSecure, widgetTitle, tags ->
+                ExtraPrefs(StealthPreset.fromKey(presetKey), screenSecure, widgetTitle, tags)
+            }.collect { extra ->
+                _uiState.update {
+                    it.copy(
+                        stealthPreset = extra.stealthPreset,
+                        isScreenSecureEnabled = extra.screenSecure,
+                        widgetTitle = extra.widgetTitle,
+                        customTags = extra.customTags
+                    )
+                }
+            }
+        }
     }
 
     fun setDarkMode(mode: String) {
-        viewModelScope.launch { prefs.update(AppPreferences.IS_DARK_MODE, mode) }
+        viewModelScope.launch {
+            prefs.update(AppPreferences.IS_DARK_MODE, mode)
+            ZenWidgetSync.refreshAllWidgets(context)
+        }
+    }
+
+    fun setStealthPreset(preset: StealthPreset) {
+        viewModelScope.launch {
+            prefs.update(AppPreferences.STEALTH_PRESET, preset.key)
+            prefs.update(AppPreferences.IS_STEALTH_MODE, preset.isDisguised)
+            StealthManager.applyLauncherPreset(context, preset)
+        }
+    }
+
+    fun setScreenSecureEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.update(AppPreferences.IS_SCREEN_SECURE_ENABLED, enabled)
+        }
+    }
+
+    fun setWidgetTitle(title: String) {
+        val clean = title.trim().ifEmpty { "清心" }
+        viewModelScope.launch {
+            prefs.update(AppPreferences.WIDGET_TITLE, clean)
+            ZenWidgetSync.refreshAllWidgets(context)
+        }
+    }
+
+    fun addCustomTag(tag: String) {
+        viewModelScope.launch { prefs.addCustomTag(tag) }
+    }
+
+    fun removeCustomTag(tag: String) {
+        viewModelScope.launch { prefs.removeCustomTag(tag) }
+    }
+
+    fun resetDefaultTags() {
+        viewModelScope.launch { prefs.resetDefaultTags() }
     }
 
     fun setAppLockEnabled(enabled: Boolean) {
@@ -122,7 +187,7 @@ class SettingsViewModel @Inject constructor(
                     content
                 }
                 val label = if (format.equals("csv", ignoreCase = true)) "CSV" else "JSON"
-                _uiState.update { it.copy(exportResult = "$label 备份已保存（${data.length} 字符）") }
+                _uiState.update { it.copy(exportResult = "已导出 $label 备份") }
             } catch (e: Exception) {
                 _uiState.update { it.copy(exportResult = "导出失败：${e.message ?: "未知错误"}") }
             }
@@ -156,11 +221,11 @@ class SettingsViewModel @Inject constructor(
                         }
                         // 按全部记录重新生成 streaks，确保数据一致不重复
                         recordRepo.rebuildStreaks()
-                        "已导入 ${parsed.records.size} 条记录、${parsed.achievements.size} 个成就、${parsed.challenges.size} 个挑战"
+                        "已导入 ${parsed.records.size} 条记录 · ${parsed.achievements.size} 成就 · ${parsed.challenges.size} 挑战"
                     } else {
                         val records = ExportManager.importCsv(content)
                         if (records.isEmpty()) {
-                            throw IllegalArgumentException("未在文件中识别到有效记录")
+                            throw IllegalArgumentException("未识别到有效记录")
                         }
                         recordRepo.addRecords(records)
                         "已导入 ${records.size} 条记录"
@@ -183,9 +248,11 @@ class SettingsViewModel @Inject constructor(
                         streakDao.deleteAll()
                         challengeDao.deleteAll()
                         achievementDao.deleteAll()
+                        goalDao.deleteAll()
                     }
+                    ZenWidgetSync.syncFromRecords(context, prefs, emptyList())
                 }
-                _uiState.update { it.copy(isClearing = false, exportResult = "所有本地数据已清除") }
+                _uiState.update { it.copy(isClearing = false, exportResult = "已清空本地数据") }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isClearing = false, exportResult = "清除失败：${e.message}") }
             }
@@ -218,5 +285,12 @@ class SettingsViewModel @Inject constructor(
         val pinCode: String?,
         val biometricEnabled: Boolean,
         val autoLockTimeout: Int
+    )
+
+    private data class ExtraPrefs(
+        val stealthPreset: StealthPreset,
+        val screenSecure: Boolean,
+        val widgetTitle: String,
+        val customTags: List<String>
     )
 }

@@ -698,7 +698,7 @@ private fun EmptyChartPlaceholder(icon: androidx.compose.ui.graphics.vector.Imag
                 tint = colors.textDisabled
             )
             Spacer(Modifier.height(8.dp))
-            Text("该时段暂无记录", fontSize = 13.sp, color = colors.textMuted)
+            Text("暂无记录", fontSize = 13.sp, color = colors.textMuted)
         }
     }
 }

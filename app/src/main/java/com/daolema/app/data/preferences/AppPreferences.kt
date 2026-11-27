@@ -39,6 +39,20 @@ class AppPreferences @Inject constructor(
         val USER_AVATAR_URI = stringPreferencesKey("user_avatar_uri")
         val CUSTOM_TAGS = stringPreferencesKey("custom_tags")
 
+        // F4: 首页视觉模式 ("ring" / "bamboo")
+        val HOME_VISUAL_MODE = stringPreferencesKey("home_visual_mode")
+
+        // F7: 隐身伪装与防截屏
+        val STEALTH_PRESET = stringPreferencesKey("stealth_preset")
+        val IS_SCREEN_SECURE_ENABLED = booleanPreferencesKey("is_screen_secure_enabled")
+
+        // F9: 禅意桌面小组件配置与轻量去敏感快照
+        val WIDGET_TITLE = stringPreferencesKey("widget_title")
+        val WIDGET_LAST_RECORD_TS = longPreferencesKey("widget_last_record_ts")
+        val WIDGET_HAS_RECORDS = booleanPreferencesKey("widget_has_records")
+        val WIDGET_RECENT_7D_MASK = intPreferencesKey("widget_recent_7d_mask")
+        val WIDGET_SNAPSHOT_DAY = stringPreferencesKey("widget_snapshot_day")
+
         val DEFAULT_TAGS = listOf(
             "洗澡", "睡前", "深夜", "清晨", "午休", "周末",
             "无聊时", "压力大", "独处", "刷手机", "刚醒", "运动后", "喝醉后", "游戏后"
@@ -49,7 +63,14 @@ class AppPreferences @Inject constructor(
     val autoLockTimeout: Flow<Int> = context.dataStore.data.map { it[AUTO_LOCK_TIMEOUT] ?: 30 }
     val pinCode: Flow<String?> = context.dataStore.data.map { it[PIN_CODE] }
     val biometricEnabled: Flow<Boolean> = context.dataStore.data.map { it[BIOMETRIC_ENABLED] ?: false }
-    val isStealthMode: Flow<Boolean> = context.dataStore.data.map { it[IS_STEALTH_MODE] ?: false }
+    val isStealthMode: Flow<Boolean> = context.dataStore.data.map {
+        val preset = it[STEALTH_PRESET]
+        if (preset != null) preset != "none" else (it[IS_STEALTH_MODE] ?: false)
+    }
+    val stealthPreset: Flow<String> = context.dataStore.data.map { it[STEALTH_PRESET] ?: "none" }
+    val isScreenSecureEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_SCREEN_SECURE_ENABLED] ?: false }
+    val homeVisualMode: Flow<String> = context.dataStore.data.map { it[HOME_VISUAL_MODE] ?: "ring" }
+    val widgetTitle: Flow<String> = context.dataStore.data.map { it[WIDGET_TITLE]?.takeIf { t -> t.isNotBlank() } ?: "清心" }
     val isDynamicColor: Flow<Boolean> = context.dataStore.data.map { it[IS_DYNAMIC_COLOR] ?: true }
     val darkMode: Flow<String> = context.dataStore.data.map { it[IS_DARK_MODE] ?: "system" }
     val isDailySummaryEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_DAILY_SUMMARY_ENABLED] ?: true }
@@ -60,18 +81,17 @@ class AppPreferences @Inject constructor(
     val lastCloudBackupTime: Flow<Long> = context.dataStore.data.map { it[LAST_CLOUD_BACKUP_TIME] ?: 0L }
     val userNickname: Flow<String> = context.dataStore.data.map { it[USER_NICKNAME] ?: "用户" }
     val userAvatarUri: Flow<String?> = context.dataStore.data.map { it[USER_AVATAR_URI] }
-    val customTags: Flow<List<String>> = context.dataStore.data.map {
-        val raw = it[CUSTOM_TAGS]
-        if (raw.isNullOrBlank()) {
+    val customTags: Flow<List<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[CUSTOM_TAGS]
+        if (raw == null) {
             DEFAULT_TAGS
         } else {
-            val saved = raw.split(",").map { tag -> tag.trim() }.filter { tag -> tag.isNotBlank() }
-            (saved + DEFAULT_TAGS).distinct()
+            raw.split(",").map { tag -> tag.trim() }.filter { tag -> tag.isNotBlank() }.distinct()
         }
     }
 
     suspend fun addCustomTag(tag: String) {
-        val trimmed = tag.trim()
+        val trimmed = tag.trim().replace(",", " ")
         if (trimmed.isEmpty()) return
         context.dataStore.edit { prefs ->
             val current = prefs[CUSTOM_TAGS]
@@ -82,6 +102,37 @@ class AppPreferences @Inject constructor(
             if (trimmed !in current) {
                 prefs[CUSTOM_TAGS] = (current + trimmed).joinToString(",")
             }
+        }
+    }
+
+    suspend fun removeCustomTag(tag: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[CUSTOM_TAGS]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotBlank() }
+                ?: DEFAULT_TAGS
+            prefs[CUSTOM_TAGS] = current.filterNot { it == tag }.joinToString(",")
+        }
+    }
+
+    suspend fun resetDefaultTags() {
+        context.dataStore.edit { prefs ->
+            prefs[CUSTOM_TAGS] = DEFAULT_TAGS.joinToString(",")
+        }
+    }
+
+    suspend fun updateWidgetSnapshot(
+        lastRecordTimestamp: Long,
+        hasRecords: Boolean,
+        recent7DaysMask: Int,
+        snapshotDay: String
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[WIDGET_LAST_RECORD_TS] = lastRecordTimestamp
+            prefs[WIDGET_HAS_RECORDS] = hasRecords
+            prefs[WIDGET_RECENT_7D_MASK] = recent7DaysMask
+            prefs[WIDGET_SNAPSHOT_DAY] = snapshotDay
         }
     }
 

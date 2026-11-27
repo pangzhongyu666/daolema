@@ -2,6 +2,7 @@ package com.daolema.app
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
@@ -26,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import com.daolema.app.data.preferences.AppPreferences
+import com.daolema.app.security.StealthPreset
 import com.daolema.app.ui.lock.AppLockScreen
 import com.daolema.app.ui.lock.AppLockViewModel
 import com.daolema.app.ui.navigation.AppBottomBar
@@ -57,6 +59,17 @@ class MainActivity : FragmentActivity() {
         setContent {
             val systemInDarkTheme = isSystemInDarkTheme()
             val darkMode by prefs.darkMode.collectAsStateWithLifecycle(initialValue = "system")
+            val isScreenSecure by prefs.isScreenSecureEnabled.collectAsStateWithLifecycle(initialValue = false)
+            val stealthPresetKey by prefs.stealthPreset.collectAsStateWithLifecycle(initialValue = "none")
+            val stealthPreset = StealthPreset.fromKey(stealthPresetKey)
+
+            LaunchedEffect(isScreenSecure) {
+                if (isScreenSecure) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
 
             val isDarkTheme = when (darkMode) {
                 "light" -> false
@@ -114,6 +127,7 @@ class MainActivity : FragmentActivity() {
                             1 -> AppLockScreen(
                                 pinLength = lockState.pinCode?.length ?: 4,
                                 biometricEnabled = lockState.biometricEnabled,
+                                appTitle = stealthPreset.displayTitle,
                                 onPinSubmit = lockViewModel::tryUnlock,
                                 onBiometricUnlock = lockViewModel::unlock
                             )

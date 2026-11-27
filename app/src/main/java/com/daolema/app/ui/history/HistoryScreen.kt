@@ -34,6 +34,7 @@ import com.daolema.app.ui.components.AppCard
 import com.daolema.app.ui.components.AppIconButton
 import com.daolema.app.ui.components.AppPrimaryButton
 import com.daolema.app.ui.components.CollapsibleTopBar
+import com.daolema.app.ui.home.components.RecordDetailSheet
 import com.daolema.app.ui.theme.AppMotion
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
@@ -83,6 +84,18 @@ fun HistoryScreen(
         )
     }
 
+    uiState.editingRecord?.let { editing ->
+        RecordDetailSheet(
+            editingRecord = editing,
+            presetTags = uiState.customTags,
+            onAddCustomTag = viewModel::addCustomTag,
+            onDismiss = viewModel::dismissEditRecord,
+            onConfirm = { ts, dur, mood, note, tags ->
+                viewModel.updateRecord(editing, ts, dur, mood, note, tags)
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -91,7 +104,7 @@ fun HistoryScreen(
     ) {
         CollapsibleTopBar(
             title = "记录",
-            subtitle = "共 ${uiState.records.size} 条历史记录",
+            subtitle = "共 ${uiState.records.size} 条",
             isCollapsed = isScrolled,
             modifier = Modifier.statusBarsPadding(),
             trailing = {
@@ -125,7 +138,7 @@ fun HistoryScreen(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::search,
-                placeholder = { Text("搜索备注或标签...", fontSize = 14.sp, color = colors.textMuted) },
+                placeholder = { Text("搜索备注或标签", fontSize = 14.sp, color = colors.textMuted) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.textMuted) },
                 trailingIcon = {
                     if (uiState.searchQuery.isNotEmpty()) {
@@ -162,7 +175,7 @@ fun HistoryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "已应用筛选条件",
+                    text = "已筛选",
                     fontSize = 12.sp,
                     color = colors.accentPrimary,
                     fontWeight = FontWeight.Medium
@@ -208,9 +221,9 @@ fun HistoryScreen(
                         Spacer(Modifier.height(DesignTokens.Spacing.md))
                         Text(
                             text = if (uiState.searchQuery.isNotBlank() || hasActiveFilters)
-                                "没有找到符合条件的记录"
+                                "无匹配记录"
                             else
-                                "还没有历史记录",
+                                "暂无记录",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.textMuted
@@ -224,6 +237,7 @@ fun HistoryScreen(
                 ) { record ->
                     HistoryRecordItem(
                         record = record,
+                        onEdit = { viewModel.startEditRecord(record) },
                         onDelete = { viewModel.deleteRecord(record) },
                         modifier = Modifier.animateItem()
                     )
@@ -313,7 +327,7 @@ private fun FilterBottomSheet(
                         localEndDate = null
                     }
                 ) {
-                    Text("重置全部", color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
+                    Text("重置", color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -538,6 +552,7 @@ private fun SortChip(
 private fun HistoryRecordItem(
     record: Record,
     modifier: Modifier = Modifier,
+    onEdit: () -> Unit = {},
     onDelete: () -> Unit = {}
 ) {
     val colors = appColors()
@@ -565,7 +580,7 @@ private fun HistoryRecordItem(
             titleContentColor = colors.textPrimary,
             textContentColor = colors.textSecondary,
             title = { Text("删除这条记录？", fontWeight = FontWeight.Bold) },
-            text = { Text("删除后将同步重新计算连续天数，且无法恢复。") },
+            text = { Text("删除后将同步重算连续天数，且无法恢复。") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -585,7 +600,10 @@ private fun HistoryRecordItem(
         )
     }
 
-    AppCard(modifier = modifier.fillMaxWidth()) {
+    AppCard(
+        modifier = modifier.fillMaxWidth(),
+        onClick = onEdit
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

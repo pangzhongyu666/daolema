@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SentimentDissatisfied
 import androidx.compose.material.icons.rounded.SentimentNeutral
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daolema.app.data.db.entity.Record
 import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.ui.components.AppPrimaryButton
 import com.daolema.app.ui.theme.AppMotion
@@ -87,34 +89,78 @@ fun RecordDetailSheet(
     onConfirm: (timestamp: Long, duration: Int?, mood: Int?, note: String?, tags: List<String>) -> Unit,
     initialTimestamp: Long? = null,
     allowTimeEdit: Boolean = false,
-    presetTags: List<String> = defaultPresetTags
+    editingRecord: Record? = null,
+    presetTags: List<String> = defaultPresetTags,
+    onAddCustomTag: ((String) -> Unit)? = null
 ) {
     val colors = appColors()
     val haptic = LocalHapticFeedback.current
-    var sliderPos by remember { mutableFloatStateOf(minutesToPosition(10)) }
-    var mood by remember { mutableIntStateOf(0) }
-    var note by remember { mutableStateOf("") }
-    var selectedTags by remember { mutableStateOf(setOf<String>()) }
+    val isEditing = editingRecord != null
+    val effectiveAllowTimeEdit = allowTimeEdit || isEditing
+
+    var hasDuration by remember(editingRecord?.id) {
+        mutableStateOf(if (isEditing) (editingRecord?.duration ?: 0) > 0 else true)
+    }
+    var sliderPos by remember(editingRecord?.id) {
+        mutableFloatStateOf(minutesToPosition(editingRecord?.duration?.takeIf { it > 0 } ?: 10))
+    }
+    var mood by remember(editingRecord?.id) { mutableIntStateOf(editingRecord?.mood ?: 0) }
+    var note by remember(editingRecord?.id) { mutableStateOf(editingRecord?.note ?: "") }
+    var selectedTags by remember(editingRecord?.id) {
+        mutableStateOf(
+            editingRecord?.tags
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotBlank() }
+                ?.toSet()
+                ?: emptySet()
+        )
+    }
     var customTagInput by remember { mutableStateOf("") }
     var isAddingCustomTag by remember { mutableStateOf(false) }
 
-    // 补记时间状态（默认取 initialTimestamp 的时分）
-    val initialCal = remember(initialTimestamp) {
-        Calendar.getInstance().apply {
-            if (initialTimestamp != null) timeInMillis = initialTimestamp
-        }
+    val baseTimestamp = editingRecord?.timestamp ?: initialTimestamp ?: System.currentTimeMillis()
+    val initialCal = remember(editingRecord?.id, initialTimestamp) {
+        Calendar.getInstance().apply { timeInMillis = baseTimestamp }
     }
-    var selectedHour by remember(initialTimestamp) { mutableIntStateOf(initialCal.get(Calendar.HOUR_OF_DAY)) }
-    var selectedMinute by remember(initialTimestamp) { mutableIntStateOf(initialCal.get(Calendar.MINUTE)) }
+    var selectedDateMillis by remember(editingRecord?.id, initialTimestamp) { mutableLongStateOf(baseTimestamp) }
+    var selectedHour by remember(editingRecord?.id, initialTimestamp) { mutableIntStateOf(initialCal.get(Calendar.HOUR_OF_DAY)) }
+    var selectedMinute by remember(editingRecord?.id, initialTimestamp) { mutableIntStateOf(initialCal.get(Calendar.MINUTE)) }
     var showTimePickerDialog by remember { mutableStateOf(false) }
+    var showDatePickerDialog by remember { mutableStateOf(false) }
 
     val durationMinutes = positionToMinutes(sliderPos)
     val moodItemsList = moodItems()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val effectivePresetTags = presetTags.ifEmpty { defaultPresetTags }
-    val dateLabel = remember(initialTimestamp) {
-        initialTimestamp?.let {
-            SimpleDateFormat("yyyy 年 MM 月 dd 日", Locale.getDefault()).format(Date(it))
+    val dateLabel = remember(selectedDateMillis) {
+        SimpleDateFormat("yyyy 年 MM 月 dd 日", Locale.getDefault()).format(Date(selectedDateMillis))
+    }
+
+    if (showDatePickerDialog) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDateMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePickerDialog = false },
+            colors = DatePickerDefaults.colors(containerColor = colors.bgSecondary),
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            selectedDateMillis = millis
+                        }
+                        showDatePickerDialog = false
+                    }
+                ) {
+                    Text("确定", color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePickerDialog = false }) {
+                    Text("取消", color = colors.textSecondary)
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
@@ -128,7 +174,7 @@ fun RecordDetailSheet(
             onDismissRequest = { showTimePickerDialog = false },
             containerColor = colors.bgSecondary,
             titleContentColor = colors.textPrimary,
-            title = { Text("选择记录时间", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            title = { Text("选择时间", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
             text = {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,23 +256,48 @@ fun RecordDetailSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (allowTimeEdit) "补记一条" else "记下这一次",
+                    text = when {
+                        isEditing -> "编辑"
+                        allowTimeEdit -> "补记"
+                        else -> "记一次"
+                    },
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
-                if (dateLabel != null && allowTimeEdit) {
-                    Text(
-                        text = dateLabel,
-                        fontSize = 12.sp,
-                        color = colors.textSecondary
-                    )
+                if (effectiveAllowTimeEdit) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(DesignTokens.Radius.sm))
+                            .then(
+                                if (isEditing) Modifier.clickable { showDatePickerDialog = true }
+                                else Modifier
+                            )
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (isEditing) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarToday,
+                                contentDescription = "修改日期",
+                                modifier = Modifier.size(13.dp),
+                                tint = colors.accentPrimary
+                            )
+                        }
+                        Text(
+                            text = dateLabel,
+                            fontSize = 12.sp,
+                            fontWeight = if (isEditing) FontWeight.Medium else FontWeight.Normal,
+                            color = if (isEditing) colors.accentPrimary else colors.textSecondary
+                        )
+                    }
                 }
             }
 
-            // 补记模式下可选择具体时刻（含快捷时段芯片 + 自定义时间选择）
-            if (allowTimeEdit) {
-                SheetSection(label = "发生时间") {
+            // 补记/编辑模式下可选择具体时刻（含快捷时段芯片 + 自定义时间选择）
+            if (effectiveAllowTimeEdit) {
+                SheetSection(label = "时间") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -257,7 +328,7 @@ fun RecordDetailSheet(
                             )
                         }
                         Text(
-                            text = "点此修改",
+                            text = "修改",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.accentPrimary
@@ -311,7 +382,7 @@ fun RecordDetailSheet(
             }
 
             // 时长
-            SheetSection(label = "持续时长") {
+            SheetSection(label = "时长") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -322,35 +393,57 @@ fun RecordDetailSheet(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "$durationMinutes",
+                            text = if (hasDuration) "$durationMinutes" else "未填",
                             style = AppTextStyles.TabularDigit,
-                            fontSize = 28.sp,
-                            color = colors.accentPrimary
+                            fontSize = if (hasDuration) 28.sp else 20.sp,
+                            color = if (hasDuration) colors.accentPrimary else colors.textMuted
                         )
-                        Text(
-                            text = "分钟",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.textSecondary,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
+                        if (hasDuration) {
+                            Text(
+                                text = "分钟",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
                     }
-                    Text(
-                        text = "拖动调整（1–90 分钟）",
-                        fontSize = 11.sp,
-                        color = colors.textMuted
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "1–90 分钟",
+                            fontSize = 11.sp,
+                            color = colors.textMuted
+                        )
+                        if (isEditing && hasDuration) {
+                            Text(
+                                text = "清除",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(DesignTokens.Radius.xs))
+                                    .clickable { hasDuration = false }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
                 Slider(
                     value = sliderPos,
-                    onValueChange = { sliderPos = it },
+                    onValueChange = {
+                        sliderPos = it
+                        hasDuration = true
+                    },
                     valueRange = 0f..1f,
                     colors = sliderColors
                 )
             }
 
             // 心情
-            SheetSection(label = "此刻心情") {
+            SheetSection(label = "心情") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
@@ -410,7 +503,7 @@ fun RecordDetailSheet(
             }
 
             // 场景标签
-            SheetSection(label = "场景标签") {
+            SheetSection(label = "标签") {
                 Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -507,7 +600,7 @@ fun RecordDetailSheet(
                             OutlinedTextField(
                                 value = customTagInput,
                                 onValueChange = { if (it.length <= 16) customTagInput = it },
-                                placeholder = { Text("输入自定义标签", fontSize = 13.sp, color = colors.textMuted) },
+                                placeholder = { Text("新标签", fontSize = 13.sp, color = colors.textMuted) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                                 textStyle = TextStyle(fontSize = 13.sp, color = colors.textPrimary),
@@ -522,9 +615,10 @@ fun RecordDetailSheet(
                             )
                             TextButton(
                                 onClick = {
-                                    val trimmed = customTagInput.trim()
+                                    val trimmed = customTagInput.trim().replace(",", " ")
                                     if (trimmed.isNotEmpty()) {
                                         selectedTags = selectedTags + trimmed
+                                        onAddCustomTag?.invoke(trimmed)
                                         customTagInput = ""
                                         isAddingCustomTag = false
                                     }
@@ -547,13 +641,13 @@ fun RecordDetailSheet(
             }
 
             // 备注
-            SheetSection(label = "随手记") {
+            SheetSection(label = "备注") {
                 OutlinedTextField(
                     value = note,
                     onValueChange = { if (it.length <= 500) note = it },
                     placeholder = {
                         Text(
-                            text = "写下当时的触发因素或想法（选填）...",
+                            text = "随手记点什么（选填）",
                             color = colors.textMuted,
                             fontSize = 13.sp
                         )
@@ -576,24 +670,25 @@ fun RecordDetailSheet(
             }
 
             AppPrimaryButton(
-                text = "保存记录",
+                text = "保存",
                 onClick = {
                     val timestamp = when {
-                        allowTimeEdit && initialTimestamp != null -> {
+                        effectiveAllowTimeEdit -> {
+                            val now = System.currentTimeMillis()
                             Calendar.getInstance().apply {
-                                timeInMillis = initialTimestamp
+                                timeInMillis = selectedDateMillis
                                 set(Calendar.HOUR_OF_DAY, selectedHour)
                                 set(Calendar.MINUTE, selectedMinute)
                                 set(Calendar.SECOND, 0)
                                 set(Calendar.MILLISECOND, 0)
-                            }.timeInMillis
+                            }.timeInMillis.coerceAtMost(now)
                         }
                         initialTimestamp != null -> initialTimestamp
                         else -> System.currentTimeMillis()
                     }
                     onConfirm(
                         timestamp,
-                        durationMinutes,
+                        if (hasDuration) durationMinutes else null,
                         if (mood > 0) mood else null,
                         note.takeIf { it.isNotBlank() },
                         selectedTags.toList()

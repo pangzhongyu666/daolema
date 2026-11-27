@@ -63,7 +63,7 @@ fun MoodDistributionSection(moodDistribution: Map<Int, Int>) {
 
             if (totalMoodCount == 0) {
                 Text(
-                    text = "还没有带心情的记录，在详细记录里顺手点一下心情吧",
+                    text = "还没有心情记录，记录时顺手点一下吧",
                     fontSize = 13.sp,
                     color = colors.textMuted,
                     modifier = Modifier.padding(vertical = DesignTokens.Spacing.sm)

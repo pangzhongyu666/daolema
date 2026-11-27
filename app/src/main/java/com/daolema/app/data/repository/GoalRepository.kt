@@ -14,7 +14,14 @@ class GoalRepository @Inject constructor(
 
     suspend fun insert(goal: Goal) = goalDao.insert(goal)
 
+    suspend fun upsertActiveGoal(type: String, value: Int) {
+        goalDao.deactivateByType(type)
+        goalDao.insert(Goal(type = type, value = value, isActive = true))
+    }
+
     suspend fun deactivate(id: Long) = goalDao.deactivate(id)
 
     suspend fun getAll(): List<Goal> = goalDao.getAll()
+
+    suspend fun deleteAll() = goalDao.deleteAll()
 }

@@ -224,7 +224,7 @@ fun CalendarView(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("补记一条", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("补记", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
