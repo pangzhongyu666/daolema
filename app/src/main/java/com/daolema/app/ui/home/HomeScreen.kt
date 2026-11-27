@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Snackbar
@@ -43,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daolema.app.domain.model.GoalType
 import com.daolema.app.ui.components.AppCard
 import com.daolema.app.ui.components.AppDivider
+import com.daolema.app.ui.components.AppIconButton
 import com.daolema.app.ui.components.CollapsibleTopBar
 import com.daolema.app.ui.components.SectionHeader
 import com.daolema.app.ui.home.components.*
@@ -125,6 +127,17 @@ fun HomeScreen(
         )
     }
 
+    if (uiState.showLotteryDialog) {
+        DailyLotteryDialog(
+            odds = uiState.lotteryOdds,
+            todayResult = uiState.todayLotteryResult,
+            isStealthMode = uiState.isStealthMode,
+            onDraw = viewModel::drawDailyLottery,
+            onGoRecord = viewModel::showDetailSheet,
+            onDismiss = viewModel::hideLotteryDialog
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -139,7 +152,15 @@ fun HomeScreen(
                 title = uiState.homeTitle,
                 subtitle = greeting,
                 isCollapsed = isScrolled,
-                modifier = Modifier.statusBarsPadding()
+                modifier = Modifier.statusBarsPadding(),
+                trailing = {
+                    AppIconButton(
+                        icon = Icons.Rounded.Casino,
+                        contentDescription = "今日一签",
+                        isActive = uiState.todayLotteryResult != null,
+                        onClick = viewModel::showLotteryDialog
+                    )
+                }
             )
 
             LazyColumn(

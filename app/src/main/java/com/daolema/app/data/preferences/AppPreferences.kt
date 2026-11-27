@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.daolema.app.domain.engine.SavedDailyLottery
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -53,6 +54,12 @@ class AppPreferences @Inject constructor(
         val WIDGET_RECENT_7D_MASK = intPreferencesKey("widget_recent_7d_mask")
         val WIDGET_SNAPSHOT_DAY = stringPreferencesKey("widget_snapshot_day")
 
+        // 今日一签（每日限抽一次）
+        val LOTTERY_LAST_DATE = stringPreferencesKey("lottery_last_date")
+        val LOTTERY_LAST_ALLOWED = booleanPreferencesKey("lottery_last_allowed")
+        val LOTTERY_LAST_CHANCE = intPreferencesKey("lottery_last_chance")
+        val LOTTERY_LAST_QUOTE = stringPreferencesKey("lottery_last_quote")
+
         val DEFAULT_TAGS = listOf(
             "洗澡", "睡前", "深夜", "清晨", "午休", "周末",
             "无聊时", "压力大", "独处", "刷手机", "刚醒", "运动后", "喝醉后", "游戏后"
@@ -71,6 +78,13 @@ class AppPreferences @Inject constructor(
     val isScreenSecureEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_SCREEN_SECURE_ENABLED] ?: false }
     val homeVisualMode: Flow<String> = context.dataStore.data.map { it[HOME_VISUAL_MODE] ?: "ring" }
     val widgetTitle: Flow<String> = context.dataStore.data.map { it[WIDGET_TITLE]?.takeIf { t -> t.isNotBlank() } ?: "清心" }
+    val savedDailyLottery: Flow<SavedDailyLottery?> = context.dataStore.data.map { prefs ->
+        val dateKey = prefs[LOTTERY_LAST_DATE] ?: return@map null
+        val allowed = prefs[LOTTERY_LAST_ALLOWED] ?: return@map null
+        val chance = prefs[LOTTERY_LAST_CHANCE] ?: return@map null
+        val quote = prefs[LOTTERY_LAST_QUOTE] ?: ""
+        SavedDailyLottery(dateKey = dateKey, isAllowed = allowed, chancePercent = chance, quote = quote)
+    }
     val isDynamicColor: Flow<Boolean> = context.dataStore.data.map { it[IS_DYNAMIC_COLOR] ?: true }
     val darkMode: Flow<String> = context.dataStore.data.map { it[IS_DARK_MODE] ?: "system" }
     val isDailySummaryEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_DAILY_SUMMARY_ENABLED] ?: true }
@@ -133,6 +147,24 @@ class AppPreferences @Inject constructor(
             prefs[WIDGET_HAS_RECORDS] = hasRecords
             prefs[WIDGET_RECENT_7D_MASK] = recent7DaysMask
             prefs[WIDGET_SNAPSHOT_DAY] = snapshotDay
+        }
+    }
+
+    suspend fun saveDailyLottery(result: SavedDailyLottery) {
+        context.dataStore.edit { prefs ->
+            prefs[LOTTERY_LAST_DATE] = result.dateKey
+            prefs[LOTTERY_LAST_ALLOWED] = result.isAllowed
+            prefs[LOTTERY_LAST_CHANCE] = result.chancePercent
+            prefs[LOTTERY_LAST_QUOTE] = result.quote
+        }
+    }
+
+    suspend fun clearDailyLottery() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(LOTTERY_LAST_DATE)
+            prefs.remove(LOTTERY_LAST_ALLOWED)
+            prefs.remove(LOTTERY_LAST_CHANCE)
+            prefs.remove(LOTTERY_LAST_QUOTE)
         }
     }
 

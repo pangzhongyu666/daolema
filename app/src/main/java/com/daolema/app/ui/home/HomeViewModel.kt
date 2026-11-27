@@ -10,9 +10,13 @@ import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.data.repository.ChallengeRepository
 import com.daolema.app.data.repository.GoalRepository
 import com.daolema.app.data.repository.RecordRepository
+import com.daolema.app.domain.engine.DailyLotteryEngine
+import com.daolema.app.domain.engine.LotteryOdds
+import com.daolema.app.domain.engine.SavedDailyLottery
 import com.daolema.app.domain.model.AchievementDef
 import com.daolema.app.domain.model.GoalEvaluator
 import com.daolema.app.domain.model.GoalProgress
+import com.daolema.app.domain.model.GoalType
 import com.daolema.app.domain.model.RiskPrediction
 import com.daolema.app.domain.model.StreakState
 import com.daolema.app.domain.usecase.CheckAchievementsUseCase
@@ -24,6 +28,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -52,6 +57,10 @@ class HomeViewModel @Inject constructor(
         val visualMode: String = "ring",
         val totalRootDays: Int = 0,
         val homeTitle: String = "导了吗",
+        val isStealthMode: Boolean = false,
+        val showLotteryDialog: Boolean = false,
+        val lotteryOdds: LotteryOdds = LotteryOdds(DailyLotteryEngine.MAX_CHANCE, 0, 0, null, false, false),
+        val todayLotteryResult: SavedDailyLottery? = null,
         val showDetailSheet: Boolean = false,
         val editingRecord: Record? = null,
         val customTags: List<String> = emptyList(),
@@ -62,6 +71,9 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private val latestGoals = MutableStateFlow<List<Goal>>(emptyList())
+    private val latestRecords = MutableStateFlow<List<Record>>(emptyList())
+    private val latestActiveChallenge = MutableStateFlow<Challenge?>(null)
+    private val latestSavedLottery = MutableStateFlow<SavedDailyLottery?>(null)
 
     init {
         viewModelScope.launch {
@@ -71,7 +83,9 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             challengeRepo.getActiveFlow().collect { challenge ->
+                latestActiveChallenge.value = challenge
                 _uiState.update { it.copy(activeChallenge = challenge) }
+                recomputeLotteryState()
             }
         }
         viewModelScope.launch {
@@ -91,8 +105,19 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             prefs.stealthPreset.collect { presetKey ->
-                val title = StealthPreset.fromKey(presetKey).displayTitle
-                _uiState.update { it.copy(homeTitle = title) }
+                val preset = StealthPreset.fromKey(presetKey)
+                _uiState.update {
+                    it.copy(
+                        homeTitle = preset.displayTitle,
+                        isStealthMode = preset.isDisguised
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            prefs.savedDailyLottery.collect { saved ->
+                latestSavedLottery.value = saved
+                recomputeLotteryState()
             }
         }
         viewModelScope.launch {
@@ -101,9 +126,10 @@ class HomeViewModel @Inject constructor(
                 refreshGoalProgress()
             }
         }
-        // 记录在任何页面变动时（如补记、编辑、删除、导入），同步刷新周期计数、风险预测、竹根天数、节律目标与小组件。
+        // 记录在任何页面变动时（如补记、编辑、删除、导入），同步刷新周期计数、风险预测、竹根天数、节律目标、抽签概率与小组件。
         viewModelScope.launch {
             recordRepo.getAllFlow().collect { allRecords ->
+                latestRecords.value = allRecords
                 refreshCountsAndRisk(allRecords)
                 ZenWidgetSync.syncFromRecords(context, prefs, allRecords)
             }
@@ -135,6 +161,7 @@ class HomeViewModel @Inject constructor(
                 goalProgressList = evaluatedGoals
             )
         }
+        recomputeLotteryState(evaluatedGoals)
     }
 
     private suspend fun refreshGoalProgress() {
@@ -150,6 +177,46 @@ class HomeViewModel @Inject constructor(
             hasRecords = hasRecords
         )
         _uiState.update { it.copy(goalProgressList = evaluatedGoals) }
+        recomputeLotteryState(evaluatedGoals)
+    }
+
+    private fun recomputeLotteryState(goals: List<GoalProgress> = _uiState.value.goalProgressList) {
+        val todayKey = LocalDate.now().toString()
+        val todaySaved = latestSavedLottery.value?.takeIf { it.dateKey == todayKey }
+        val limitReached = goals.any { g ->
+            (g.type == GoalType.WEEKLY_LIMIT || g.type == GoalType.MONTHLY_LIMIT) &&
+                g.currentValue >= g.targetValue
+        }
+        val odds = DailyLotteryEngine.calculateOdds(
+            records = latestRecords.value,
+            hasActiveChallenge = latestActiveChallenge.value != null,
+            hasReachedOrExceededLimit = limitReached
+        )
+        _uiState.update {
+            it.copy(
+                lotteryOdds = odds,
+                todayLotteryResult = todaySaved
+            )
+        }
+    }
+
+    fun showLotteryDialog() {
+        recomputeLotteryState()
+        _uiState.update { it.copy(showLotteryDialog = true) }
+    }
+
+    fun hideLotteryDialog() = _uiState.update { it.copy(showLotteryDialog = false) }
+
+    fun drawDailyLottery(): SavedDailyLottery {
+        val todayKey = LocalDate.now().toString()
+        _uiState.value.todayLotteryResult?.takeIf { it.dateKey == todayKey }?.let { return it }
+        recomputeLotteryState()
+        val result = DailyLotteryEngine.draw(_uiState.value.lotteryOdds)
+        viewModelScope.launch {
+            prefs.saveDailyLottery(result)
+            _uiState.update { it.copy(todayLotteryResult = result) }
+        }
+        return result
     }
 
     fun toggleVisualMode() {

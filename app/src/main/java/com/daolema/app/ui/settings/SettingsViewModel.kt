@@ -251,6 +251,7 @@ class SettingsViewModel @Inject constructor(
                         goalDao.deleteAll()
                     }
                     ZenWidgetSync.syncFromRecords(context, prefs, emptyList())
+                    prefs.clearDailyLottery()
                 }
                 _uiState.update { it.copy(isClearing = false, exportResult = "已清空本地数据") }
             } catch (e: Exception) {

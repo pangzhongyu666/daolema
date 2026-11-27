@@ -19,6 +19,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlin.random.Random
 
 class EngineRegressionTest {
 
@@ -320,6 +321,62 @@ class EngineRegressionTest {
         val steadyTomorrow = ZenWidgetSync.decodeSteadyDays(mask, today.toString(), today.plusDays(1))
         assertTrue(steadyTomorrow[6])
         assertFalse(steadyTomorrow[5])
+    }
+
+    // endregion
+
+    // region DailyLotteryEngine
+
+    @Test
+    fun `daily lottery caps at 50 percent when no recent records`() {
+        val odds = DailyLotteryEngine.calculateOdds(records = emptyList())
+        assertEquals(50, odds.allowChancePercent)
+        assertEquals(50, odds.abstainChancePercent)
+    }
+
+    @Test
+    fun `daily lottery decreases as recent frequency increases and floors at 10 percent today`() {
+        val lowFreq = DailyLotteryEngine.calculateOdds(records = listOf(recordAt(daysAgo = 6)))
+        val midFreq = DailyLotteryEngine.calculateOdds(records = listOf(recordAt(daysAgo = 1), recordAt(daysAgo = 3)))
+        val highFreq = DailyLotteryEngine.calculateOdds(
+            records = (1..6).map { recordAt(daysAgo = it) }
+        )
+        val recordedToday = DailyLotteryEngine.calculateOdds(records = listOf(recordAt(daysAgo = 0, hour = 0)))
+
+        assertTrue(lowFreq.allowChancePercent in 35..50)
+        assertTrue(midFreq.allowChancePercent < lowFreq.allowChancePercent)
+        assertTrue(highFreq.allowChancePercent < midFreq.allowChancePercent)
+        assertTrue(highFreq.allowChancePercent >= 10)
+        assertEquals(10, recordedToday.allowChancePercent)
+    }
+
+    @Test
+    fun `daily lottery applies mild adjustment for active challenge and goal limit`() {
+        val base = DailyLotteryEngine.calculateOdds(records = emptyList())
+        val withChallenge = DailyLotteryEngine.calculateOdds(
+            records = emptyList(),
+            hasActiveChallenge = true
+        )
+        val withBoth = DailyLotteryEngine.calculateOdds(
+            records = emptyList(),
+            hasActiveChallenge = true,
+            hasReachedOrExceededLimit = true
+        )
+
+        assertEquals(50, base.allowChancePercent)
+        assertEquals(40, withChallenge.allowChancePercent) // 0.80x
+        assertEquals(35, withBoth.allowChancePercent)      // floored at 0.70x
+        assertTrue(withChallenge.challengeAdjusted)
+        assertTrue(withBoth.goalLimitAdjusted)
+    }
+
+    @Test
+    fun `daily lottery draw respects odds threshold`() {
+        val odds = DailyLotteryEngine.calculateOdds(records = emptyList()) // 50%
+        val result = DailyLotteryEngine.draw(odds, LocalDate.of(2026, 11, 28), Random(42))
+        assertEquals("2026-11-28", result.dateKey)
+        assertEquals(50, result.chancePercent)
+        assertTrue(result.quote.isNotBlank())
     }
 
     // endregion
