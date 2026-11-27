@@ -10,7 +10,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/github/license/pangzhongyu666/daolema?style=flat-square)](./LICENSE)
 
-[下载安装](#-下载安装) · [核心功能](#-核心功能) · [隐私与安全](#-隐私与安全) · [本地构建](#-本地开发与构建) · [自动发布](#-自动打包与发布)
+[界面预览](#-界面预览) · [下载安装](#-下载安装) · [核心功能](#-核心功能) · [隐私与安全](#-隐私与安全) · [本地构建](#-本地开发与构建) · [自动发布](#-自动打包与发布)
 
 </div>
 
@@ -19,6 +19,31 @@
 ## ✨ 简介
 
 **导了吗** 是一款面向 Android 平台的习惯记录与自律管理应用，使用 **Kotlin + Jetpack Compose + Material 3** 构建。应用坚持 **零网络权限、纯本地 SQLCipher 加密存储**，帮助你以温和、克制的方式记录日常、观察规律、发起阶段性挑战并逐步建立稳定节奏。
+
+## 📸 界面预览
+
+<table>
+  <tr>
+    <td align="center"><b>首页概览</b></td>
+    <td align="center"><b>戒色挑战</b></td>
+    <td align="center"><b>统计与情绪分布</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/01_home.png" width="240" alt="首页概览" /></td>
+    <td align="center"><img src="./docs/screenshots/02_challenge.png" width="240" alt="戒色挑战" /></td>
+    <td align="center"><img src="./docs/screenshots/03_stats_overview.png" width="240" alt="统计概览" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>日历视图</b></td>
+    <td align="center"><b>成就系统（31 项）</b></td>
+    <td align="center"><b>隐私安全与设置</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/04_stats_calendar.png" width="240" alt="日历视图" /></td>
+    <td align="center"><img src="./docs/screenshots/05_achievements.png" width="240" alt="成就系统" /></td>
+    <td align="center"><img src="./docs/screenshots/06_settings.png" width="240" alt="隐私安全与设置" /></td>
+  </tr>
+</table>
 
 ## 🧩 核心功能
 
