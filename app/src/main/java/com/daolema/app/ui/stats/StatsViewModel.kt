@@ -7,20 +7,22 @@ import com.daolema.app.data.db.entity.Record
 import com.daolema.app.data.repository.AchievementRepository
 import com.daolema.app.data.repository.RecordRepository
 import com.daolema.app.domain.model.AchievementDef
+import com.daolema.app.domain.model.StatsPeriod
 import com.daolema.app.domain.model.StatsResult
+import com.daolema.app.domain.usecase.CheckAchievementsUseCase
 import com.daolema.app.domain.usecase.GetStatsUseCase
-import com.daolema.app.ui.stats.components.TrendPeriod
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.util.*
+import java.util.Calendar
 import javax.inject.Inject
 
 @HiltViewModel
 class StatsViewModel @Inject constructor(
     private val getStatsUseCase: GetStatsUseCase,
     private val achievementRepo: AchievementRepository,
-    private val recordRepo: RecordRepository
+    private val recordRepo: RecordRepository,
+    private val checkAchievementsUseCase: CheckAchievementsUseCase
 ) : ViewModel() {
 
     data class UiState(
@@ -48,9 +50,15 @@ class StatsViewModel @Inject constructor(
     private val _yearlyTrendData = MutableStateFlow<List<Pair<Int, Int>>>(emptyList())
     val yearlyTrendData: StateFlow<List<Pair<Int, Int>>> = _yearlyTrendData.asStateFlow()
 
+    // 记住当前用户正在查看的日历月份与趋势周期，数据变动时刷新当前视图而不是重置为本月/今年。
+    private var activeCalendarRange: Pair<Long, Long> = monthBoundsOf(Calendar.getInstance())
+    private var activeDailyYearMonth: Pair<Int, Int> = Calendar.getInstance().let {
+        it.get(Calendar.YEAR) to it.get(Calendar.MONTH)
+    }
+    private var activeMonthlyYear: Int = Calendar.getInstance().get(Calendar.YEAR)
+    private var activeSelectedDateMillis: Long? = null
+
     init {
-        loadStats()
-        loadTrendData()
         viewModelScope.launch {
             achievementRepo.getAllFlow().collect { achievements ->
                 _uiState.update { it.copy(achievements = achievements) }
@@ -58,204 +66,169 @@ class StatsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             recordRepo.getAllFlow().collect {
-                loadStats()
-                loadTrendData()
+                refreshAllStats()
             }
         }
     }
 
-    private fun loadStats() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            val stats = getStatsUseCase(com.daolema.app.domain.model.StatsPeriod.ALL)
-            _uiState.update { it.copy(stats = stats, isLoading = false) }
-        }
+    private suspend fun refreshAllStats() {
+        _uiState.update { it.copy(isLoading = true) }
+        val stats = getStatsUseCase(StatsPeriod.ALL)
+        _uiState.update { it.copy(stats = stats, isLoading = false) }
+        loadCalendarDataInternal(activeCalendarRange.first, activeCalendarRange.second)
+        activeSelectedDateMillis?.let { loadRecordsForDateInternal(it) }
+        loadDailyTrendInternal(activeDailyYearMonth.first, activeDailyYearMonth.second)
+        loadMonthlyTrendInternal(activeMonthlyYear)
+        loadYearlyTrendInternal()
     }
 
     fun loadCalendarData(start: Long, end: Long) {
+        activeCalendarRange = start to end
         viewModelScope.launch {
-            val dailyData = recordRepo.getDailyDistribution(start, end)
-            val dataMap = dailyData.associate { it.date to it.count }
-            _calendarData.value = dataMap
+            loadCalendarDataInternal(start, end)
         }
     }
 
+    private suspend fun loadCalendarDataInternal(start: Long, end: Long) {
+        val dailyData = recordRepo.getDailyDistribution(start, end)
+        _calendarData.value = dailyData.associate { it.date to it.count }
+    }
+
     fun loadRecordsForDate(timestamp: Long) {
+        activeSelectedDateMillis = timestamp
         viewModelScope.launch {
-            val calendar = Calendar.getInstance().apply {
-                timeInMillis = timestamp
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val startOfDay = calendar.timeInMillis
-            calendar.add(Calendar.DAY_OF_MONTH, 1)
-            val endOfDay = calendar.timeInMillis
-            
-            val records = recordRepo.getByRangeList(startOfDay, endOfDay)
-            _recordsForSelectedDate.value = records
+            loadRecordsForDateInternal(timestamp)
         }
+    }
+
+    private suspend fun loadRecordsForDateInternal(timestamp: Long) {
+        val calendar = Calendar.getInstance().apply {
+            timeInMillis = timestamp
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val startOfDay = calendar.timeInMillis
+        calendar.add(Calendar.DAY_OF_MONTH, 1)
+        val endOfDay = calendar.timeInMillis - 1L
+        _recordsForSelectedDate.value = recordRepo.getByRangeList(startOfDay, endOfDay)
     }
 
     fun addRecordForDate(record: Record) {
         viewModelScope.launch {
             recordRepo.addRecord(record)
-            loadStats()
-            loadTrendData()
-            refreshCurrentMonthCalendar()
-        }
-    }
-
-    private fun refreshCurrentMonthCalendar() {
-        viewModelScope.launch {
-            val now = Calendar.getInstance()
-            val start = (now.clone() as Calendar).apply {
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            val end = (now.clone() as Calendar).apply {
-                set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
-                set(Calendar.HOUR_OF_DAY, 23)
-                set(Calendar.MINUTE, 59)
-                set(Calendar.SECOND, 59)
-            }.timeInMillis
-            val dailyData = recordRepo.getDailyDistribution(start, end)
-            val dataMap = dailyData.associate { it.date to it.count }
-            _calendarData.value = dataMap
-        }
-    }
-
-    private fun loadTrendData() {
-        viewModelScope.launch {
-            val now = Calendar.getInstance()
-            
-            // Daily data for current month
-            val monthStart = (now.clone() as Calendar).apply {
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val monthEnd = (now.clone() as Calendar).apply {
-                set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
-                set(Calendar.HOUR_OF_DAY, 23)
-                set(Calendar.MINUTE, 59)
-                set(Calendar.SECOND, 59)
-            }
-            val dailyDist = recordRepo.getDailyDistribution(monthStart.timeInMillis, monthEnd.timeInMillis)
-            _dailyTrendData.value = dailyDist.mapNotNull { 
-                val day = it.date.split("-").lastOrNull()?.toIntOrNull()
-                if (day != null) day to it.count else null
-            }
-
-            // Monthly data for current year
-            val yearStart = (now.clone() as Calendar).apply {
-                set(Calendar.MONTH, 0)
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val yearEnd = (now.clone() as Calendar).apply {
-                set(Calendar.MONTH, 11)
-                set(Calendar.DAY_OF_MONTH, 31)
-                set(Calendar.HOUR_OF_DAY, 23)
-                set(Calendar.MINUTE, 59)
-                set(Calendar.SECOND, 59)
-            }
-            val monthlyDist = recordRepo.getDailyDistribution(yearStart.timeInMillis, yearEnd.timeInMillis)
-            val monthNames = listOf("1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月")
-            val monthlyCounts = mutableMapOf<String, Int>()
-            monthlyDist.forEach { 
-                val parts = it.date.split("-")
-                if (parts.size >= 2) {
-                    val month = parts[1].toIntOrNull()?.minus(1) ?: return@forEach
-                    if (month in 0..11) {
-                        val monthName = monthNames[month]
-                        monthlyCounts[monthName] = (monthlyCounts[monthName] ?: 0) + it.count
-                    }
-                }
-            }
-            _monthlyTrendData.value = monthNames.map { it to (monthlyCounts[it] ?: 0) }
-
-            // Yearly data for last 10 years
-            val allRecords = recordRepo.getAll()
-            val yearlyCounts = mutableMapOf<Int, Int>()
-            allRecords.forEach { record ->
-                val cal = Calendar.getInstance().apply { timeInMillis = record.timestamp }
-                val year = cal.get(Calendar.YEAR)
-                yearlyCounts[year] = (yearlyCounts[year] ?: 0) + 1
-            }
-            val currentYear = now.get(Calendar.YEAR)
-            _yearlyTrendData.value = (currentYear - 9..currentYear).map { year ->
-                year to (yearlyCounts[year] ?: 0)
-            }
+            checkAchievementsUseCase()
+            // 同步更新该日期对应的记录详情与日历网格
+            val cal = Calendar.getInstance().apply { timeInMillis = record.timestamp }
+            activeCalendarRange = monthBoundsOf(cal)
+            activeSelectedDateMillis = record.timestamp
+            loadRecordsForDateInternal(record.timestamp)
+            loadCalendarDataInternal(activeCalendarRange.first, activeCalendarRange.second)
         }
     }
 
     fun loadDailyTrendForMonth(year: Int, month: Int) {
+        activeDailyYearMonth = year to month
         viewModelScope.launch {
-            val cal = Calendar.getInstance().apply {
-                set(Calendar.YEAR, year)
-                set(Calendar.MONTH, month)
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val start = cal.timeInMillis
-            cal.add(Calendar.MONTH, 1)
-            cal.add(Calendar.MILLISECOND, -1)
-            val end = cal.timeInMillis
-            
-            val dailyDist = recordRepo.getDailyDistribution(start, end)
-            _dailyTrendData.value = dailyDist.mapNotNull { 
-                val day = it.date.split("-").lastOrNull()?.toIntOrNull()
-                if (day != null) day to it.count else null
-            }
+            loadDailyTrendInternal(year, month)
+        }
+    }
+
+    private suspend fun loadDailyTrendInternal(year: Int, month: Int) {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, month)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val start = cal.timeInMillis
+        cal.add(Calendar.MONTH, 1)
+        cal.add(Calendar.MILLISECOND, -1)
+        val end = cal.timeInMillis
+
+        val dailyDist = recordRepo.getDailyDistribution(start, end)
+        _dailyTrendData.value = dailyDist.mapNotNull {
+            val day = it.date.split("-").lastOrNull()?.toIntOrNull()
+            if (day != null) day to it.count else null
         }
     }
 
     fun loadMonthlyTrendForYear(year: Int) {
+        activeMonthlyYear = year
         viewModelScope.launch {
-            val cal = Calendar.getInstance().apply {
-                set(Calendar.YEAR, year)
-                set(Calendar.MONTH, 0)
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val start = cal.timeInMillis
-            cal.set(Calendar.MONTH, 11)
-            cal.set(Calendar.DAY_OF_MONTH, 31)
-            cal.set(Calendar.HOUR_OF_DAY, 23)
-            cal.set(Calendar.MINUTE, 59)
-            cal.set(Calendar.SECOND, 59)
-            val end = cal.timeInMillis
-            
-            val monthlyDist = recordRepo.getDailyDistribution(start, end)
-            val monthNames = listOf("1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月")
-            val monthlyCounts = mutableMapOf<String, Int>()
-            monthlyDist.forEach { 
-                val parts = it.date.split("-")
-                if (parts.size >= 2) {
-                    val m = parts[1].toIntOrNull()?.minus(1) ?: return@forEach
-                    if (m in 0..11) {
-                        val monthName = monthNames[m]
-                        monthlyCounts[monthName] = (monthlyCounts[monthName] ?: 0) + it.count
-                    }
+            loadMonthlyTrendInternal(year)
+        }
+    }
+
+    private suspend fun loadMonthlyTrendInternal(year: Int) {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, 0)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val start = cal.timeInMillis
+        cal.set(Calendar.MONTH, 11)
+        cal.set(Calendar.DAY_OF_MONTH, 31)
+        cal.set(Calendar.HOUR_OF_DAY, 23)
+        cal.set(Calendar.MINUTE, 59)
+        cal.set(Calendar.SECOND, 59)
+        cal.set(Calendar.MILLISECOND, 999)
+        val end = cal.timeInMillis
+
+        val monthlyDist = recordRepo.getDailyDistribution(start, end)
+        val monthNames = listOf("1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月")
+        val monthlyCounts = mutableMapOf<String, Int>()
+        monthlyDist.forEach {
+            val parts = it.date.split("-")
+            if (parts.size >= 2) {
+                val m = parts[1].toIntOrNull()?.minus(1) ?: return@forEach
+                if (m in 0..11) {
+                    val name = monthNames[m]
+                    monthlyCounts[name] = (monthlyCounts[name] ?: 0) + it.count
                 }
             }
-            _monthlyTrendData.value = monthNames.map { it to (monthlyCounts[it] ?: 0) }
         }
+        _monthlyTrendData.value = monthNames.map { it to (monthlyCounts[it] ?: 0) }
+    }
+
+    private suspend fun loadYearlyTrendInternal() {
+        val allRecords = recordRepo.getAll()
+        val yearlyCounts = mutableMapOf<Int, Int>()
+        val cal = Calendar.getInstance()
+        allRecords.forEach { record ->
+            cal.timeInMillis = record.timestamp
+            val year = cal.get(Calendar.YEAR)
+            yearlyCounts[year] = (yearlyCounts[year] ?: 0) + 1
+        }
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+        _yearlyTrendData.value = (currentYear - 9..currentYear).map { year ->
+            year to (yearlyCounts[year] ?: 0)
+        }
+    }
+
+    private fun monthBoundsOf(month: Calendar): Pair<Long, Long> {
+        val start = (month.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val end = (month.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+        return start to end
     }
 }

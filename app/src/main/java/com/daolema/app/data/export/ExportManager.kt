@@ -9,15 +9,16 @@ import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 object ExportManager {
 
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
     private val gson = Gson()
 
     fun exportCsv(records: List<Record>): String = buildString {
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
         appendLine("id,timestamp,date,time,duration_min,mood,tags,note")
         records.forEach { r ->
             val date = dateFormat.format(Date(r.timestamp))
@@ -29,8 +30,8 @@ object ExportManager {
     }
 
     fun exportJson(
-        records: List<Record>, 
-        streaks: List<StreakRecord>, 
+        records: List<Record>,
+        streaks: List<StreakRecord>,
         achievements: List<Achievement>,
         challenges: List<Challenge>
     ): String {
@@ -52,97 +53,96 @@ object ExportManager {
     }
 
     fun importJson(json: String): ImportResult {
-        val jsonObject = JsonParser.parseString(json).asJsonObject
-        
-        val recordsImported = runCatching {
-            val recordsArray = jsonObject.getAsJsonArray("records")
-            val recordType = object : TypeToken<List<RecordExport>>() {}.type
-            val recordExports: List<RecordExport> = gson.fromJson(recordsArray, recordType)
-            recordExports.size
-        }.getOrElse { 0 }
-
-        val streaksImported = runCatching {
-            val streaksArray = jsonObject.getAsJsonArray("streaks")
-            val streakType = object : TypeToken<List<StreakExport>>() {}.type
-            val streakExports: List<StreakExport> = gson.fromJson(streaksArray, streakType)
-            streakExports.size
-        }.getOrElse { 0 }
-
-        val achievementsImported = runCatching {
-            val achievementsArray = jsonObject.getAsJsonArray("achievements")
-            val achievementType = object : TypeToken<List<AchievementExport>>() {}.type
-            val achievementExports: List<AchievementExport> = gson.fromJson(achievementsArray, achievementType)
-            achievementExports.size
-        }.getOrElse { 0 }
-
-        val challengesImported = runCatching {
-            val challengesArray = jsonObject.getAsJsonArray("challenges")
-            val challengeType = object : TypeToken<List<ChallengeExport>>() {}.type
-            val challengeExports: List<ChallengeExport> = gson.fromJson(challengesArray, challengeType)
-            challengeExports.size
-        }.getOrElse { 0 }
-
-        return ImportResult(recordsImported, streaksImported, achievementsImported, challengesImported)
+        val parsed = parseAllFromJson(json)
+        return ImportResult(
+            recordsImported = parsed.records.size,
+            streaksImported = parsed.streaks.size,
+            achievementsImported = parsed.achievements.size,
+            challengesImported = parsed.challenges.size
+        )
     }
 
-    fun parseRecordsFromJson(json: String): List<Record> {
-        val jsonObject = JsonParser.parseString(json).asJsonObject
-        val recordsArray = jsonObject.getAsJsonArray("records")
-        val recordType = object : TypeToken<List<RecordExport>>() {}.type
-        val recordExports: List<RecordExport> = gson.fromJson(recordsArray, recordType)
-        return recordExports.map { it.toEntity() }
+    fun parseAllFromJson(json: String): ParsedBackup {
+        val root = JsonParser.parseString(json).asJsonObject
+        val records = runCatching {
+            val arr = root.getAsJsonArray("records") ?: return@runCatching emptyList<Record>()
+            val type = object : TypeToken<List<RecordExport>>() {}.type
+            gson.fromJson<List<RecordExport>>(arr, type).orEmpty().map { it.toEntity() }
+        }.getOrElse { emptyList() }
+
+        val streaks = runCatching {
+            val arr = root.getAsJsonArray("streaks") ?: return@runCatching emptyList<StreakRecord>()
+            val type = object : TypeToken<List<StreakExport>>() {}.type
+            gson.fromJson<List<StreakExport>>(arr, type).orEmpty().map { it.toEntity() }
+        }.getOrElse { emptyList() }
+
+        val achievements = runCatching {
+            val arr = root.getAsJsonArray("achievements") ?: return@runCatching emptyList<Achievement>()
+            val type = object : TypeToken<List<AchievementExport>>() {}.type
+            gson.fromJson<List<AchievementExport>>(arr, type).orEmpty().map { it.toEntity() }
+        }.getOrElse { emptyList() }
+
+        val challenges = runCatching {
+            val arr = root.getAsJsonArray("challenges") ?: return@runCatching emptyList<Challenge>()
+            val type = object : TypeToken<List<ChallengeExport>>() {}.type
+            gson.fromJson<List<ChallengeExport>>(arr, type).orEmpty().map { it.toEntity() }
+        }.getOrElse { emptyList() }
+
+        return ParsedBackup(records, streaks, achievements, challenges)
     }
 
-    fun parseStreaksFromJson(json: String): List<StreakRecord> {
-        val jsonObject = JsonParser.parseString(json).asJsonObject
-        val streaksArray = jsonObject.getAsJsonArray("streaks")
-        val streakType = object : TypeToken<List<StreakExport>>() {}.type
-        val streakExports: List<StreakExport> = gson.fromJson(streaksArray, streakType)
-        return streakExports.map { it.toEntity() }
-    }
+    fun parseRecordsFromJson(json: String): List<Record> = parseAllFromJson(json).records
+    fun parseStreaksFromJson(json: String): List<StreakRecord> = parseAllFromJson(json).streaks
+    fun parseAchievementsFromJson(json: String): List<Achievement> = parseAllFromJson(json).achievements
+    fun parseChallengesFromJson(json: String): List<Challenge> = parseAllFromJson(json).challenges
 
-    fun parseAchievementsFromJson(json: String): List<Achievement> {
-        val jsonObject = JsonParser.parseString(json).asJsonObject
-        val achievementsArray = jsonObject.getAsJsonArray("achievements")
-        val achievementType = object : TypeToken<List<AchievementExport>>() {}.type
-        val achievementExports: List<AchievementExport> = gson.fromJson(achievementsArray, achievementType)
-        return achievementExports.map { it.toEntity() }
-    }
-
-    fun parseChallengesFromJson(json: String): List<Challenge> {
-        val jsonObject = JsonParser.parseString(json).asJsonObject
-        val challengesArray = jsonObject.getAsJsonArray("challenges")
-        val challengeType = object : TypeToken<List<ChallengeExport>>() {}.type
-        val challengeExports: List<ChallengeExport> = gson.fromJson(challengesArray, challengeType)
-        return challengeExports.map { it.toEntity() }
-    }
-
+    /**
+     * 严格遵循 RFC 4180 CSV 双引号转义规则（"" -> "）。
+     */
     private fun parseCsvLine(line: String): Record {
         val parts = mutableListOf<String>()
-        var current = StringBuilder()
+        val current = StringBuilder()
         var inQuotes = false
-        for (c in line) {
+        var i = 0
+        while (i < line.length) {
+            val c = line[i]
             when {
+                c == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> {
+                    current.append('"')
+                    i += 2
+                    continue
+                }
                 c == '"' -> inQuotes = !inQuotes
                 c == ',' && !inQuotes -> {
                     parts.add(current.toString())
-                    current = StringBuilder()
+                    current.clear()
                 }
                 else -> current.append(c)
             }
+            i++
         }
         parts.add(current.toString())
 
+        val ts = parts.getOrNull(1)?.trim()?.toLongOrNull()
+            ?: throw IllegalArgumentException("Invalid timestamp in CSV row")
+
         return Record(
             id = 0,
-            timestamp = parts.getOrNull(1)?.toLongOrNull() ?: 0L,
-            duration = parts.getOrNull(4)?.toIntOrNull(),
-            mood = parts.getOrNull(5)?.toIntOrNull(),
+            timestamp = ts,
+            duration = parts.getOrNull(4)?.trim()?.toIntOrNull(),
+            mood = parts.getOrNull(5)?.trim()?.toIntOrNull(),
             tags = parts.getOrNull(6)?.takeIf { it.isNotBlank() },
             note = parts.getOrNull(7)?.takeIf { it.isNotBlank() }?.replace("\\n", "\n")
         )
     }
 }
+
+data class ParsedBackup(
+    val records: List<Record>,
+    val streaks: List<StreakRecord>,
+    val achievements: List<Achievement>,
+    val challenges: List<Challenge>
+)
 
 data class ExportData(
     val version: Int,

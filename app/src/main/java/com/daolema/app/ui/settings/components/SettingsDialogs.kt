@@ -3,26 +3,26 @@ package com.daolema.app.ui.settings.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daolema.app.BuildConfig
 import com.daolema.app.R
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
 @Composable
@@ -36,34 +36,30 @@ fun AboutDialog(onDismiss: () -> Unit) {
         icon = {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(56.dp)
                     .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(colors.accentPrimary, colors.accentSecondary)
-                        )
-                    ),
+                    .background(brush = colors.primaryGradient),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Favorite,
+                    imageVector = Icons.Rounded.Spa,
                     contentDescription = null,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(28.dp),
                     tint = Color.White
                 )
             }
         },
         title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "版本 1.0.0",
+                    text = "版本 ${BuildConfig.VERSION_NAME}",
                     fontSize = 13.sp,
                     color = colors.textSecondary
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "帮助你更好地管理导管，\n记录每一次的状态与感受。",
+                    text = "安静记录，温柔自律。\n所有数据均加密存储在本地设备。",
                     fontSize = 13.sp,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,
@@ -73,9 +69,10 @@ fun AboutDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.confirm), color = colors.accentPrimary)
+                Text(stringResource(R.string.confirm), color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
             }
-        }
+        },
+        shape = RoundedCornerShape(DesignTokens.Radius.xl)
     )
 }
 
@@ -91,34 +88,27 @@ fun ExportFormatDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.bgSecondary,
         titleContentColor = colors.textPrimary,
-        title = { Text(stringResource(R.string.settings_export_title), fontWeight = FontWeight.Bold) },
+        title = { Text("导出本地备份", fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                Text(
-                    text = "选择导出格式：",
-                    fontSize = 13.sp,
-                    color = colors.textSecondary
-                )
+                Text("选择导出格式", fontSize = 13.sp, color = colors.textSecondary)
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("JSON", "CSV").forEach { format ->
                         val isSelected = selectedFormat.equals(format, ignoreCase = true)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(DesignTokens.Radius.md))
                                 .background(
-                                    if (isSelected) colors.accentPrimary.copy(alpha = 0.15f)
+                                    if (isSelected) colors.accentPrimary.copy(alpha = 0.16f)
                                     else colors.bgTertiary
                                 )
                                 .border(
-                                    1.dp,
-                                    if (isSelected) colors.accentPrimary.copy(alpha = 0.3f)
-                                    else colors.borderDefault,
-                                    RoundedCornerShape(10.dp)
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) colors.accentPrimary else colors.borderSubtle,
+                                    shape = RoundedCornerShape(DesignTokens.Radius.md)
                                 )
                                 .clickable { selectedFormat = format.lowercase() },
                             contentAlignment = Alignment.Center
@@ -134,22 +124,35 @@ fun ExportFormatDialog(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = if (selectedFormat == "json") "JSON格式包含完整数据，适合备份" else "CSV格式适合在Excel中查看",
-                    fontSize = 11.sp,
-                    color = colors.textMuted
+                    text = if (selectedFormat == "json") {
+                        "JSON 包含记录、挑战与成就的完整备份，适合迁移恢复"
+                    } else {
+                        "CSV 表格格式适合在 Excel 或 Numbers 中查看分析"
+                    },
+                    fontSize = 12.sp,
+                    color = colors.textMuted,
+                    lineHeight = 17.sp
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selectedFormat) }) {
-                Text("导出", color = colors.accentPrimary)
+            Button(
+                onClick = { onConfirm(selectedFormat) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.accentPrimary,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(DesignTokens.Radius.md)
+            ) {
+                Text("下一步", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel), color = colors.textSecondary)
             }
-        }
+        },
+        shape = RoundedCornerShape(DesignTokens.Radius.xl)
     )
 }
 
@@ -161,7 +164,7 @@ fun ClearDataDialog(
 ) {
     val colors = appColors()
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isClearing) onDismiss() },
         containerColor = colors.bgSecondary,
         titleContentColor = colors.textPrimary,
         textContentColor = colors.textSecondary,
@@ -169,42 +172,35 @@ fun ClearDataDialog(
             Icon(
                 imageVector = Icons.Rounded.Warning,
                 contentDescription = null,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(36.dp),
                 tint = colors.danger
             )
         },
-        title = { Text(stringResource(R.string.settings_clear_data), fontWeight = FontWeight.Bold) },
-        text = { Text("此操作将删除所有导管记录、挑战进度和成就，且无法恢复。确定要继续吗？") },
+        title = { Text("清除所有本地数据？", fontWeight = FontWeight.Bold) },
+        text = { Text("将永久删除全部记录、连续天数、挑战进度和已解锁成就，且无法撤销。建议先导出备份。") },
         confirmButton = {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.danger.copy(alpha = 0.12f))
+            TextButton(
+                onClick = onConfirm,
+                enabled = !isClearing,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.danger)
             ) {
-                TextButton(
-                    onClick = onConfirm,
-                    enabled = !isClearing
-                ) {
-                    if (isClearing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = colors.danger
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(stringResource(R.string.confirm), color = colors.danger)
+                if (isClearing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.danger
+                    )
+                    Spacer(Modifier.width(8.dp))
                 }
+                Text("确认清除", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isClearing
-            ) {
+            TextButton(onClick = onDismiss, enabled = !isClearing) {
                 Text(stringResource(R.string.cancel), color = colors.textSecondary)
             }
-        }
+        },
+        shape = RoundedCornerShape(DesignTokens.Radius.xl)
     )
 }
 
@@ -217,30 +213,30 @@ fun ThemeSelectionDialog(
     val colors = appColors()
     val themes = listOf(
         "system" to "跟随系统",
-        "light" to "浅色模式",
-        "dark" to "深色模式"
+        "light" to "浅色（宣纸暖白）",
+        "dark" to "深色（松烟墨）"
     )
-    var selectedTheme by remember { mutableStateOf(currentTheme) }
+    var selectedTheme by remember(currentTheme) { mutableStateOf(currentTheme) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.bgSecondary,
         titleContentColor = colors.textPrimary,
-        title = { Text("主题设置", fontWeight = FontWeight.Bold) },
+        title = { Text("外观主题", fontWeight = FontWeight.Bold) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 themes.forEach { (value, label) ->
                     val isSelected = selectedTheme == value
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(DesignTokens.Radius.md))
                             .background(
-                                if (isSelected) colors.accentPrimary.copy(alpha = 0.15f)
+                                if (isSelected) colors.accentPrimary.copy(alpha = 0.14f)
                                 else colors.bgTertiary
                             )
                             .clickable { selectedTheme = value }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -251,49 +247,96 @@ fun ThemeSelectionDialog(
                                 unselectedColor = colors.textMuted
                             )
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = label,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (isSelected) colors.accentPrimary else colors.textPrimary
                         )
-                    }
-                    if (value != themes.last().first) {
-                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(selectedTheme) }) {
-                Text(stringResource(R.string.confirm), color = colors.accentPrimary)
+                Text(stringResource(R.string.confirm), color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel), color = colors.textSecondary)
             }
-        }
+        },
+        shape = RoundedCornerShape(DesignTokens.Radius.xl)
     )
 }
 
 @Composable
-fun ResultSnackbar(
-    message: String,
-    onDismiss: () -> Unit
+fun AutoLockTimeoutDialog(
+    currentTimeout: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
 ) {
     val colors = appColors()
-    Snackbar(
-        modifier = Modifier.padding(16.dp),
-        containerColor = colors.bgElevated,
-        contentColor = colors.textPrimary,
-        dismissAction = {
-            TextButton(onClick = onDismiss) {
-                Text("确定", color = colors.accentPrimary)
+    val options = listOf(
+        0 to "切到后台立即锁定",
+        30 to "30 秒后锁定",
+        60 to "1 分钟后锁定",
+        300 to "5 分钟后锁定"
+    )
+    var selected by remember(currentTimeout) { mutableIntStateOf(currentTimeout) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.bgSecondary,
+        titleContentColor = colors.textPrimary,
+        title = { Text("自动锁定时机", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (seconds, label) ->
+                    val isSelected = selected == seconds
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(DesignTokens.Radius.md))
+                            .background(
+                                if (isSelected) colors.accentPrimary.copy(alpha = 0.14f)
+                                else colors.bgTertiary
+                            )
+                            .clickable { selected = seconds }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = isSelected,
+                            onClick = { selected = seconds },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = colors.accentPrimary,
+                                unselectedColor = colors.textMuted
+                            )
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = label,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isSelected) colors.accentPrimary else colors.textPrimary
+                        )
+                    }
+                }
             }
-        }
-    ) {
-        Text(message)
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selected) }) {
+                Text(stringResource(R.string.confirm), color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), color = colors.textSecondary)
+            }
+        },
+        shape = RoundedCornerShape(DesignTokens.Radius.xl)
+    )
 }

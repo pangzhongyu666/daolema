@@ -1,6 +1,10 @@
 package com.daolema.app.ui.history
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,19 +21,26 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daolema.app.data.db.entity.Record
+import com.daolema.app.ui.components.AppCard
+import com.daolema.app.ui.components.AppIconButton
+import com.daolema.app.ui.components.AppPrimaryButton
 import com.daolema.app.ui.components.CollapsibleTopBar
+import com.daolema.app.ui.theme.AppMotion
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,16 +49,18 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val colors = appColors()
-    val uiState by viewModel.uiState.collectAsState()
-    var searchQuery by remember { mutableStateOf(uiState.searchQuery) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showSearchBar by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val isScrolled by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36 }
+    }
 
-    val hasActiveFilters = uiState.selectedMood != null || 
-                           uiState.startDate != null ||
-                           uiState.endDate != null ||
-                           uiState.sortOrder != SortOrder.NEWEST_FIRST
+    val hasActiveFilters = uiState.selectedMood != null ||
+        uiState.startDate != null ||
+        uiState.endDate != null ||
+        uiState.sortOrder != SortOrder.NEWEST_FIRST
 
     LaunchedEffect(uiState.scrollToTop) {
         if (uiState.scrollToTop) {
@@ -62,10 +75,10 @@ fun HistoryScreen(
             startDate = uiState.startDate,
             endDate = uiState.endDate,
             selectedSortOrder = uiState.sortOrder,
-            onMoodSelected = { viewModel.setMoodFilter(it) },
-            onDateRangeSelected = { start, end -> viewModel.setDateRange(start, end) },
-            onSortOrderSelected = { viewModel.setSortOrder(it) },
-            onReset = { viewModel.resetFilters() },
+            onMoodSelected = viewModel::setMoodFilter,
+            onDateRangeSelected = viewModel::setDateRange,
+            onSortOrderSelected = viewModel::setSortOrder,
+            onReset = viewModel::resetFilters,
             onDismiss = { showFilterSheet = false }
         )
     }
@@ -73,113 +86,99 @@ fun HistoryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(innerPadding)
             .background(brush = colors.backgroundGradient)
+            .padding(innerPadding)
     ) {
         CollapsibleTopBar(
-            title = "历史记录",
-            subtitle = "回顾你的旅程",
-            isCollapsed = false,
-            modifier = Modifier.statusBarsPadding()
+            title = "记录",
+            subtitle = "共 ${uiState.records.size} 条历史记录",
+            isCollapsed = isScrolled,
+            modifier = Modifier.statusBarsPadding(),
+            trailing = {
+                AppIconButton(
+                    icon = if (showSearchBar) Icons.Rounded.Close else Icons.Rounded.Search,
+                    contentDescription = "搜索记录",
+                    isActive = showSearchBar,
+                    onClick = {
+                        showSearchBar = !showSearchBar
+                        if (!showSearchBar && uiState.searchQuery.isNotEmpty()) {
+                            viewModel.search("")
+                        }
+                    }
+                )
+                Box {
+                    AppIconButton(
+                        icon = Icons.Rounded.Tune,
+                        contentDescription = "筛选与排序",
+                        isActive = hasActiveFilters,
+                        onClick = { showFilterSheet = true }
+                    )
+                }
+            }
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DesignTokens.Spacing.lg)
+        AnimatedVisibility(
+            visible = showSearchBar,
+            enter = expandVertically(AppMotion.snappySpring()) + fadeIn(AppMotion.quickFade(180)),
+            exit = shrinkVertically(AppMotion.snappySpring()) + fadeOut(AppMotion.quickFade(140))
         ) {
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = viewModel::search,
+                placeholder = { Text("搜索备注或标签...", fontSize = 14.sp, color = colors.textMuted) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.textMuted) },
+                trailingIcon = {
+                    if (uiState.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.search("") }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "清除", tint = colors.textMuted)
+                        }
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DesignTokens.Spacing.lg)
+                    .padding(bottom = DesignTokens.Spacing.sm),
+                shape = RoundedCornerShape(DesignTokens.Radius.lg),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accentPrimary,
+                    unfocusedBorderColor = colors.borderDefault,
+                    focusedContainerColor = colors.bgSecondary,
+                    unfocusedContainerColor = colors.bgSecondary,
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary,
+                    cursorColor = colors.accentPrimary
+                )
+            )
+        }
+
+        if (hasActiveFilters) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DesignTokens.Spacing.lg)
+                    .padding(bottom = DesignTokens.Spacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "共 ${uiState.records.size} 条记录",
+                    text = "已应用筛选条件",
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.textMuted
+                    color = colors.accentPrimary,
+                    fontWeight = FontWeight.Medium
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-                    IconButton(
-                        onClick = { showSearchBar = !showSearchBar },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(if (showSearchBar) colors.accentPrimary else colors.bgTertiary)
-                    ) {
-                        Icon(
-                            imageVector = if (showSearchBar) Icons.Rounded.Close else Icons.Rounded.Search,
-                            contentDescription = "搜索",
-                            modifier = Modifier.size(DesignTokens.IconSize.sm),
-                            tint = if (showSearchBar) Color.White else colors.textSecondary
-                        )
-                    }
-                    
-                    BadgedBox(
-                        badge = {
-                            if (hasActiveFilters) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .background(colors.accentPrimary, CircleShape)
-                                )
-                            }
-                        }
-                    ) {
-                        IconButton(
-                            onClick = { showFilterSheet = true },
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (hasActiveFilters) colors.accentPrimary.copy(alpha = 0.15f) else colors.bgTertiary)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Tune,
-                                contentDescription = "筛选",
-                                modifier = Modifier.size(DesignTokens.IconSize.sm),
-                                tint = if (hasActiveFilters) colors.accentPrimary else colors.textSecondary
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (showSearchBar) {
-                Spacer(Modifier.height(DesignTokens.Spacing.md))
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { 
-                        searchQuery = it
-                        viewModel.search(it)
-                    },
-                    placeholder = { Text("搜索笔记内容...", fontSize = 14.sp) },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = null)
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { 
-                                searchQuery = ""
-                                viewModel.search("")
-                            }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "清除")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(DesignTokens.Radius.lg),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.accentPrimary,
-                        unfocusedBorderColor = colors.borderDefault,
-                        focusedContainerColor = colors.bgSecondary,
-                        unfocusedContainerColor = colors.bgSecondary
-                    )
+                Text(
+                    text = "重置",
+                    fontSize = 12.sp,
+                    color = colors.textSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(DesignTokens.Radius.sm))
+                        .clickable { viewModel.resetFilters() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
         }
-
-        Spacer(Modifier.height(DesignTokens.Spacing.md))
 
         LazyColumn(
             state = listState,
@@ -188,35 +187,34 @@ fun HistoryScreen(
             contentPadding = PaddingValues(
                 start = DesignTokens.Spacing.lg,
                 end = DesignTokens.Spacing.lg,
+                top = 4.dp,
                 bottom = DesignTokens.Spacing.xxl
             )
         ) {
             if (uiState.records.isEmpty()) {
-                item {
-                    Box(
+                item(key = "empty_history") {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = DesignTokens.Spacing.xxxl),
-                        contentAlignment = Alignment.Center
+                            .padding(vertical = 64.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Rounded.History,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = colors.textMuted
-                            )
-                            Spacer(Modifier.height(DesignTokens.Spacing.md))
-                            Text(
-                                text = if (searchQuery.isNotBlank() || hasActiveFilters) 
-                                    "没有找到匹配的记录" 
-                                else 
-                                    "暂无记录",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textMuted
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp),
+                            tint = colors.textDisabled
+                        )
+                        Spacer(Modifier.height(DesignTokens.Spacing.md))
+                        Text(
+                            text = if (uiState.searchQuery.isNotBlank() || hasActiveFilters)
+                                "没有找到符合条件的记录"
+                            else
+                                "还没有历史记录",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textMuted
+                        )
                     }
                 }
             } else {
@@ -226,7 +224,8 @@ fun HistoryScreen(
                 ) { record ->
                     HistoryRecordItem(
                         record = record,
-                        onDelete = { viewModel.deleteRecord(record) }
+                        onDelete = { viewModel.deleteRecord(record) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -252,8 +251,8 @@ private fun FilterBottomSheet(
     val dateFormat = remember { SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()) }
     val today = remember { System.currentTimeMillis() }
 
-    var localStartDate by remember { mutableLongStateOf(startDate ?: today) }
-    var localEndDate by remember { mutableLongStateOf(endDate ?: today) }
+    var localStartDate by remember(startDate) { mutableStateOf(startDate) }
+    var localEndDate by remember(endDate) { mutableStateOf(endDate) }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
 
@@ -267,7 +266,7 @@ private fun FilterBottomSheet(
 
     if (showStartDatePicker) {
         StyledDatePickerDialog(
-            initialDate = localStartDate,
+            initialDate = localStartDate ?: today,
             onDateSelected = { millis ->
                 localStartDate = millis
                 onDateRangeSelected(localStartDate, localEndDate)
@@ -279,7 +278,7 @@ private fun FilterBottomSheet(
 
     if (showEndDatePicker) {
         StyledDatePickerDialog(
-            initialDate = localEndDate,
+            initialDate = localEndDate ?: today,
             onDateSelected = { millis ->
                 localEndDate = millis
                 onDateRangeSelected(localStartDate, localEndDate)
@@ -298,7 +297,7 @@ private fun FilterBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = DesignTokens.Spacing.lg)
+                .padding(horizontal = DesignTokens.Spacing.xl)
                 .padding(bottom = DesignTokens.Spacing.xxl)
         ) {
             Row(
@@ -306,45 +305,37 @@ private fun FilterBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "筛选与排序",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
-                )
-                TextButton(onClick = {
-                    onReset()
-                    localStartDate = today
-                    localEndDate = today
-                }) {
-                    Text("重置", color = colors.accentPrimary, fontWeight = FontWeight.Bold)
+                Text("筛选与排序", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                TextButton(
+                    onClick = {
+                        onReset()
+                        localStartDate = null
+                        localEndDate = null
+                    }
+                ) {
+                    Text("重置全部", color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
 
-            Spacer(Modifier.height(DesignTokens.Spacing.lg))
+            Spacer(Modifier.height(DesignTokens.Spacing.md))
 
-            Text(
-                "心情",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textMuted
-            )
+            Text("按心情", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
             Spacer(Modifier.height(DesignTokens.Spacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 MoodIconChip(
-                    mood = null,
                     icon = Icons.Rounded.SelectAll,
+                    contentDescription = "全部心情",
                     selected = selectedMood == null,
                     onClick = { onMoodSelected(null) }
                 )
                 moodOptions.forEach { (mood, pair) ->
                     val (icon, color) = pair
                     MoodIconChip(
-                        mood = mood,
                         icon = icon,
+                        contentDescription = "心情 $mood",
                         selected = selectedMood == mood,
                         selectedColor = color,
                         onClick = { onMoodSelected(if (selectedMood == mood) null else mood) }
@@ -354,110 +345,40 @@ private fun FilterBottomSheet(
 
             Spacer(Modifier.height(DesignTokens.Spacing.lg))
 
-            Text(
-                "时间范围",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textMuted
-            )
-            Spacer(Modifier.height(DesignTokens.Spacing.sm))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "开始日期",
-                        fontSize = 10.sp,
-                        color = colors.textMuted
-                    )
-                    Spacer(Modifier.height(DesignTokens.Spacing.xs))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(DesignTokens.Radius.md))
-                            .background(colors.bgTertiary)
-                            .border(1.dp, colors.borderDefault, RoundedCornerShape(DesignTokens.Radius.md))
-                            .clickable { showStartDatePicker = true }
-                            .padding(DesignTokens.Spacing.md),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-                        ) {
-                            Icon(
-                                Icons.Rounded.CalendarToday,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = colors.textSecondary
-                            )
-                            Text(
-                                dateFormat.format(Date(localStartDate)),
-                                fontSize = 13.sp,
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "结束日期",
-                        fontSize = 10.sp,
-                        color = colors.textMuted
-                    )
-                    Spacer(Modifier.height(DesignTokens.Spacing.xs))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(DesignTokens.Radius.md))
-                            .background(colors.bgTertiary)
-                            .border(1.dp, colors.borderDefault, RoundedCornerShape(DesignTokens.Radius.md))
-                            .clickable { showEndDatePicker = true }
-                            .padding(DesignTokens.Spacing.md),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-                        ) {
-                            Icon(
-                                Icons.Rounded.CalendarToday,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = colors.textSecondary
-                            )
-                            Text(
-                                dateFormat.format(Date(localEndDate)),
-                                fontSize = 13.sp,
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(DesignTokens.Spacing.lg))
-
-            Text(
-                "排序",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textMuted
-            )
+            Text("时间范围", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
             Spacer(Modifier.height(DesignTokens.Spacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
             ) {
-                FilterChip(
+                DateRangeButton(
+                    label = "开始日期",
+                    text = localStartDate?.let { dateFormat.format(Date(it)) } ?: "不限",
+                    onClick = { showStartDatePicker = true },
+                    modifier = Modifier.weight(1f)
+                )
+                DateRangeButton(
+                    label = "结束日期",
+                    text = localEndDate?.let { dateFormat.format(Date(it)) } ?: "不限",
+                    onClick = { showEndDatePicker = true },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(DesignTokens.Spacing.lg))
+
+            Text("排序方式", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+            Spacer(Modifier.height(DesignTokens.Spacing.sm))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+            ) {
+                SortChip(
                     selected = selectedSortOrder == SortOrder.NEWEST_FIRST,
                     label = "最新优先",
                     onClick = { onSortOrderSelected(SortOrder.NEWEST_FIRST) }
                 )
-                FilterChip(
+                SortChip(
                     selected = selectedSortOrder == SortOrder.OLDEST_FIRST,
                     label = "最早优先",
                     onClick = { onSortOrderSelected(SortOrder.OLDEST_FIRST) }
@@ -466,16 +387,45 @@ private fun FilterBottomSheet(
 
             Spacer(Modifier.height(DesignTokens.Spacing.xl))
 
-            Button(
+            AppPrimaryButton(
+                text = "完成",
                 onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(DesignTokens.ButtonHeight.md),
-                shape = RoundedCornerShape(DesignTokens.Radius.lg),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary)
-            ) {
-                Text("完成", fontWeight = FontWeight.Bold)
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun DateRangeButton(
+    label: String,
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = appColors()
+    Column(modifier = modifier) {
+        Text(label, fontSize = 11.sp, color = colors.textMuted)
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(DesignTokens.Radius.md))
+                .background(colors.bgTertiary)
+                .border(1.dp, colors.borderSubtle, RoundedCornerShape(DesignTokens.Radius.md))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                Icons.Rounded.CalendarToday,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = colors.textSecondary
+            )
+            Text(text = text, fontSize = 13.sp, color = colors.textPrimary)
         }
     }
 }
@@ -488,31 +438,11 @@ private fun StyledDatePickerDialog(
     onDismiss: () -> Unit
 ) {
     val colors = appColors()
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialDate
-    )
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDate)
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
-        colors = DatePickerDefaults.colors(
-            containerColor = colors.bgSecondary,
-            titleContentColor = colors.textPrimary,
-            headlineContentColor = colors.textPrimary,
-            weekdayContentColor = colors.textSecondary,
-            subheadContentColor = colors.textMuted,
-            yearContentColor = colors.textPrimary,
-            currentYearContentColor = colors.accentPrimary,
-            selectedYearContentColor = Color.White,
-            selectedYearContainerColor = colors.accentPrimary,
-            selectedDayContentColor = Color.White,
-            selectedDayContainerColor = colors.accentPrimary,
-            todayContentColor = colors.accentPrimary,
-            todayDateBorderColor = colors.accentPrimary,
-            dayContentColor = colors.textPrimary,
-            disabledDayContentColor = colors.textMuted.copy(alpha = 0.5f),
-            disabledSelectedDayContentColor = Color.White.copy(alpha = 0.5f),
-            disabledSelectedDayContainerColor = colors.accentPrimary.copy(alpha = 0.5f)
-        ),
+        colors = DatePickerDefaults.colors(containerColor = colors.bgSecondary),
         confirmButton = {
             TextButton(
                 onClick = {
@@ -528,7 +458,7 @@ private fun StyledDatePickerDialog(
                     }
                 }
             ) {
-                Text("确定", color = colors.accentPrimary, fontWeight = FontWeight.Bold)
+                Text("确定", color = colors.accentPrimary, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -537,37 +467,14 @@ private fun StyledDatePickerDialog(
             }
         }
     ) {
-        DatePicker(
-            state = datePickerState,
-            title = {
-                Text(
-                    "选择日期",
-                    modifier = Modifier.padding(DesignTokens.Spacing.lg),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
-                )
-            },
-            headline = {
-                val dateFormat = remember { SimpleDateFormat("yyyy年MM月dd日", Locale.getDefault()) }
-                datePickerState.selectedDateMillis?.let { millis ->
-                    Text(
-                        dateFormat.format(Date(millis)),
-                        modifier = Modifier.padding(horizontal = DesignTokens.Spacing.lg),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textPrimary
-                    )
-                }
-            }
-        )
+        DatePicker(state = datePickerState)
     }
 }
 
 @Composable
 private fun MoodIconChip(
-    mood: Int?,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
+    contentDescription: String,
     selected: Boolean,
     selectedColor: Color? = null,
     onClick: () -> Unit
@@ -577,51 +484,51 @@ private fun MoodIconChip(
 
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
-            .background(if (selected) chipColor.copy(alpha = 0.18f) else colors.bgTertiary)
+            .background(if (selected) chipColor.copy(alpha = 0.16f) else colors.bgTertiary)
             .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) chipColor else colors.borderDefault,
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) chipColor else colors.borderSubtle,
                 shape = CircleShape
             )
-            .clickable { onClick() },
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(DesignTokens.IconSize.lg),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(22.dp),
             tint = if (selected) chipColor else colors.textMuted
         )
     }
 }
 
 @Composable
-private fun FilterChip(
+private fun SortChip(
     selected: Boolean,
     label: String,
     onClick: () -> Unit
 ) {
     val colors = appColors()
-
     Box(
         modifier = Modifier
+            .heightIn(min = 38.dp)
             .clip(RoundedCornerShape(DesignTokens.Radius.full))
             .background(if (selected) colors.accentPrimary else colors.bgTertiary)
             .border(
                 width = 1.dp,
-                color = if (selected) colors.accentPrimary else colors.borderDefault,
+                color = if (selected) colors.accentPrimary else colors.borderSubtle,
                 shape = RoundedCornerShape(DesignTokens.Radius.full)
             )
-            .clickable { onClick() }
-            .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.xs),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) Color.White else colors.textSecondary
         )
     }
@@ -645,16 +552,20 @@ private fun HistoryRecordItem(
         else -> colors.moodNeutral
     }
 
-    val dateFormat = remember { SimpleDateFormat("MM月dd日 HH:mm", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()) }
     val formattedDate = remember(record.timestamp) { dateFormat.format(Date(record.timestamp)) }
-
-    val tags = record.tags?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
+    val tags = remember(record.tags) {
+        record.tags?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+    }
 
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除记录") },
-            text = { Text("确定要删除这条记录吗？此操作无法撤销。") },
+            containerColor = colors.bgSecondary,
+            titleContentColor = colors.textPrimary,
+            textContentColor = colors.textSecondary,
+            title = { Text("删除这条记录？", fontWeight = FontWeight.Bold) },
+            text = { Text("删除后将同步重新计算连续天数，且无法恢复。") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -663,144 +574,127 @@ private fun HistoryRecordItem(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.danger)
                 ) {
-                    Text("删除")
+                    Text("删除", fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text("取消", color = colors.textSecondary)
                 }
             }
         )
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(DesignTokens.Radius.lg))
-            .background(colors.bgSecondary)
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        colors.borderDefault.copy(alpha = 0.4f),
-                        colors.borderSubtle.copy(alpha = 0.2f)
-                    )
-                ),
-                shape = RoundedCornerShape(DesignTokens.Radius.lg)
-            )
-            .padding(DesignTokens.Spacing.lg),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
+    AppCard(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(moodColor.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(start = DesignTokens.Spacing.lg, end = 8.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = when (record.mood) {
-                    1 -> Icons.Rounded.SentimentVeryDissatisfied
-                    2 -> Icons.Rounded.SentimentDissatisfied
-                    3 -> Icons.Rounded.SentimentNeutral
-                    4 -> Icons.Rounded.SentimentSatisfied
-                    5 -> Icons.Rounded.SentimentVerySatisfied
-                    else -> Icons.Rounded.SentimentNeutral
-                },
-                contentDescription = null,
-                modifier = Modifier.size(DesignTokens.IconSize.xl),
-                tint = moodColor
-            )
-        }
-
-        Spacer(Modifier.width(DesignTokens.Spacing.lg))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(moodColor.copy(alpha = 0.13f)),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = formattedDate,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    letterSpacing = 0.2.sp
+                Icon(
+                    imageVector = when (record.mood) {
+                        1 -> Icons.Rounded.SentimentVeryDissatisfied
+                        2 -> Icons.Rounded.SentimentDissatisfied
+                        3 -> Icons.Rounded.SentimentNeutral
+                        4 -> Icons.Rounded.SentimentSatisfied
+                        5 -> Icons.Rounded.SentimentVerySatisfied
+                        else -> Icons.Rounded.SentimentNeutral
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = moodColor
                 )
-                record.duration?.let { dur ->
-                    if (dur > 0) {
+            }
+
+            Spacer(Modifier.width(DesignTokens.Spacing.md))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = formattedDate,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                    record.duration?.takeIf { it > 0 }?.let { dur ->
                         Box(
                             modifier = Modifier
-                                .background(colors.bgTertiary, RoundedCornerShape(DesignTokens.Radius.xs))
-                                .padding(horizontal = DesignTokens.Spacing.sm, vertical = DesignTokens.Spacing.xs)
+                                .clip(RoundedCornerShape(DesignTokens.Radius.xs))
+                                .background(colors.bgTertiary)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "${dur}分钟",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textMuted
+                                text = "${dur} 分钟",
+                                fontSize = 11.sp,
+                                color = colors.textSecondary
                             )
                         }
                     }
                 }
-            }
 
-            record.note?.let { note ->
-                if (note.isNotBlank()) {
-                    Spacer(Modifier.height(DesignTokens.Spacing.xs))
+                record.note?.takeIf { it.isNotBlank() }?.let { note ->
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = note,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Normal,
                         color = colors.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
 
-            if (tags.isNotEmpty()) {
-                Spacer(Modifier.height(DesignTokens.Spacing.sm))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                ) {
-                    tags.take(3).forEach { tag ->
-                        Box(
-                            modifier = Modifier
-                                .background(colors.accentPrimary.copy(alpha = 0.08f), RoundedCornerShape(DesignTokens.Radius.full))
-                                .padding(horizontal = DesignTokens.Spacing.sm, vertical = DesignTokens.Spacing.xs)
-                        ) {
+                if (tags.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tags.take(3).forEach { tag ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                                    .background(colors.accentPrimary.copy(alpha = 0.1f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.accentPrimary
+                                )
+                            }
+                        }
+                        if (tags.size > 3) {
                             Text(
-                                text = tag,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.accentPrimary
+                                text = "+${tags.size - 3}",
+                                fontSize = 11.sp,
+                                color = colors.textMuted,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                         }
                     }
-                    if (tags.size > 3) {
-                        Text(
-                            text = "+${tags.size - 3}",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.textMuted,
-                            modifier = Modifier.padding(horizontal = DesignTokens.Spacing.xs)
-                        )
-                    }
                 }
             }
-        }
 
-        IconButton(
-            onClick = { showDeleteConfirm = true },
-            modifier = Modifier.size(DesignTokens.IconSize.lg)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Delete,
-                contentDescription = "删除",
-                tint = colors.textMuted
-            )
+            IconButton(
+                onClick = { showDeleteConfirm = true },
+                modifier = Modifier.size(DesignTokens.TouchTarget.min)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "删除记录",
+                    modifier = Modifier.size(20.dp),
+                    tint = colors.textMuted
+                )
+            }
         }
     }
 }

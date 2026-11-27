@@ -8,15 +8,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
 @Composable
@@ -28,23 +34,22 @@ fun SettingsSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp)
+            .padding(horizontal = DesignTokens.Spacing.lg)
+            .padding(bottom = DesignTokens.Spacing.md)
     ) {
         Text(
-            text = title.uppercase(),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.1.sp,
-            color = colors.textMuted,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+            text = title,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
         )
 
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(DesignTokens.Radius.lg))
                 .background(colors.bgSecondary)
-                .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp)),
+                .border(1.dp, colors.borderDefault, RoundedCornerShape(DesignTokens.Radius.lg)),
             content = content
         )
     }
@@ -62,17 +67,18 @@ fun SettingsToggleItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = DesignTokens.Spacing.lg, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(38.dp)
+                .clip(RoundedCornerShape(DesignTokens.Radius.sm))
                 .background(colors.accentPrimary.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
@@ -90,7 +96,7 @@ fun SettingsToggleItem(
             Text(
                 text = title,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = colors.textPrimary
             )
             Spacer(Modifier.height(2.dp))
@@ -102,14 +108,17 @@ fun SettingsToggleItem(
             )
         }
 
+        Spacer(Modifier.width(8.dp))
+
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.accentPrimary,
-                checkedTrackColor = colors.accentPrimary.copy(alpha = 0.5f),
-                uncheckedThumbColor = colors.textMuted,
-                uncheckedTrackColor = colors.bgTertiary
+                checkedThumbColor = Color.White,
+                checkedTrackColor = colors.accentPrimary,
+                uncheckedThumbColor = colors.textSecondary,
+                uncheckedTrackColor = colors.bgTertiary,
+                uncheckedBorderColor = colors.borderDefault
             )
         )
     }
@@ -125,22 +134,23 @@ fun SettingsClickableItem(
 ) {
     val colors = appColors()
     val iconColor = if (isDestructive) colors.danger else colors.accentPrimary
-    val iconBg = if (isDestructive) colors.danger.copy(alpha = 0.12f) else colors.accentPrimary.copy(alpha = 0.12f)
+    val iconBg = iconColor.copy(alpha = 0.12f)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = DesignTokens.Spacing.lg, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(38.dp)
+                .clip(RoundedCornerShape(DesignTokens.Radius.sm))
                 .background(iconBg),
             contentAlignment = Alignment.Center
         ) {
@@ -158,7 +168,7 @@ fun SettingsClickableItem(
             Text(
                 text = title,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = if (isDestructive) colors.danger else colors.textPrimary
             )
             Spacer(Modifier.height(2.dp))

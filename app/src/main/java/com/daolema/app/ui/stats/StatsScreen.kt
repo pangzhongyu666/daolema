@@ -1,171 +1,226 @@
 package com.daolema.app.ui.stats
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daolema.app.data.db.entity.Record
+import com.daolema.app.domain.model.Insight
+import com.daolema.app.domain.model.InsightLevel
+import com.daolema.app.ui.components.AppCard
 import com.daolema.app.ui.components.CollapsibleTopBar
+import com.daolema.app.ui.components.SectionHeader
+import com.daolema.app.ui.components.SlidingSegmentedControl
 import com.daolema.app.ui.stats.components.*
+import com.daolema.app.ui.theme.AppMotion
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
-import java.util.*
+import java.util.Calendar
 
 enum class StatsTab {
     OVERVIEW, CALENDAR, TREND, ACHIEVEMENTS
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp),
     viewModel: StatsViewModel = hiltViewModel()
 ) {
     val colors = appColors()
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(StatsTab.OVERVIEW) }
-    
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(innerPadding)
             .background(brush = colors.backgroundGradient)
+            .padding(innerPadding)
     ) {
         CollapsibleTopBar(
-            title = "数据统计",
-            subtitle = "追踪你的进步",
+            title = "统计",
+            subtitle = "看见规律，更温柔地了解自己",
             isCollapsed = false,
             modifier = Modifier.statusBarsPadding()
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DesignTokens.Spacing.lg)
-                .padding(bottom = DesignTokens.Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-        ) {
-            StatsTab.values().forEach { tab ->
-                val isSelected = tab == selectedTab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(DesignTokens.Radius.md))
-                        .background(if (isSelected) colors.accentPrimary else colors.bgSecondary)
-                        .border(
-                            width = 1.dp,
-                            color = if (isSelected) colors.accentPrimary else colors.borderDefault,
-                            shape = RoundedCornerShape(DesignTokens.Radius.md)
-                        )
-                        .clickable { selectedTab = tab }
-                        .padding(vertical = DesignTokens.Spacing.sm),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = when(tab) {
-                            StatsTab.OVERVIEW -> "概览"
-                            StatsTab.CALENDAR -> "日历"
-                            StatsTab.TREND -> "趋势"
-                            StatsTab.ACHIEVEMENTS -> "成就"
-                        },
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else colors.textSecondary
-                    )
+        SlidingSegmentedControl(
+            items = StatsTab.entries,
+            selectedItem = selectedTab,
+            labelProvider = { tab ->
+                when (tab) {
+                    StatsTab.OVERVIEW -> "概览"
+                    StatsTab.CALENDAR -> "日历"
+                    StatsTab.TREND -> "趋势"
+                    StatsTab.ACHIEVEMENTS -> "成就"
                 }
-            }
-        }
+            },
+            onItemSelected = { selectedTab = it },
+            modifier = Modifier
+                .padding(horizontal = DesignTokens.Spacing.lg)
+                .padding(bottom = DesignTokens.Spacing.md)
+        )
 
-        when (selectedTab) {
-            StatsTab.OVERVIEW -> OverviewContent(uiState = uiState)
-            StatsTab.CALENDAR -> CalendarContent(viewModel = viewModel)
-            StatsTab.TREND -> TrendContent(viewModel = viewModel)
-            StatsTab.ACHIEVEMENTS -> AchievementsContent(uiState = uiState)
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                fadeIn(AppMotion.quickFade(200)).togetherWith(fadeOut(AppMotion.quickFade(140)))
+            },
+            modifier = Modifier.weight(1f),
+            label = "stats_tab_content"
+        ) { tab ->
+            when (tab) {
+                StatsTab.OVERVIEW -> OverviewContent(uiState = uiState)
+                StatsTab.CALENDAR -> CalendarContent(viewModel = viewModel)
+                StatsTab.TREND -> TrendContent(viewModel = viewModel)
+                StatsTab.ACHIEVEMENTS -> AchievementsContent(uiState = uiState)
+            }
         }
     }
 }
 
 @Composable
 private fun OverviewContent(uiState: StatsViewModel.UiState) {
-    val colors = appColors()
-    
+    val listState = rememberLazyListState()
+    val stats = uiState.stats
+
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
         contentPadding = PaddingValues(
             start = DesignTokens.Spacing.lg,
             end = DesignTokens.Spacing.lg,
+            top = 4.dp,
             bottom = DesignTokens.Spacing.xxl
         )
     ) {
-        item { 
-            Text(
-                text = "概览".uppercase(),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.1.sp,
-                color = colors.textMuted,
-                modifier = Modifier.padding(vertical = DesignTokens.Spacing.sm)
-            )
-        }
-        
-        item {
+        item(key = "overview_cards") {
             StatsOverviewCards(
-                totalCount = uiState.stats?.totalCount ?: 0,
-                avgMood = uiState.stats?.avgMood,
-                avgIntervalDays = uiState.stats?.avgIntervalDays ?: 0f,
-                challengeSuccessRate = uiState.stats?.challengeSuccessRate ?: 0,
-                totalChallenges = uiState.stats?.totalChallenges ?: 0
+                totalCount = stats?.totalCount ?: 0,
+                avgMood = stats?.avgMood,
+                avgIntervalDays = stats?.avgIntervalDays ?: 0f,
+                challengeSuccessRate = stats?.challengeSuccessRate ?: 0,
+                totalChallenges = stats?.totalChallenges ?: 0
             )
         }
-        
-        if (uiState.stats != null) {
-            item { MoodDistributionSection(moodDistribution = uiState.stats!!.moodDistribution) }
+
+        if (stats != null) {
+            item(key = "mood_dist") {
+                MoodDistributionSection(moodDistribution = stats.moodDistribution)
+            }
+
+            if (stats.insights.isNotEmpty()) {
+                item(key = "insights_header") {
+                    SectionHeader(
+                        title = "数据洞察",
+                        modifier = Modifier.padding(horizontal = 0.dp, vertical = 2.dp)
+                    )
+                }
+                items(items = stats.insights, key = { it.title }) { insight ->
+                    InsightCard(insight = insight)
+                }
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InsightCard(insight: Insight) {
+    val colors = appColors()
+    val accent = when (insight.level) {
+        InsightLevel.POSITIVE -> colors.success
+        InsightLevel.WARNING -> colors.warning
+        InsightLevel.INFO -> colors.accentTertiary
+    }
+    val icon = when (insight.emoji) {
+        "clock" -> Icons.Rounded.Schedule
+        "calendar" -> Icons.Rounded.DateRange
+        "trend_down" -> Icons.AutoMirrored.Rounded.TrendingDown
+        "trend_up" -> Icons.AutoMirrored.Rounded.TrendingUp
+        "rhythm" -> Icons.Rounded.Timeline
+        "mood" -> Icons.Rounded.SentimentSatisfied
+        else -> Icons.Rounded.Lightbulb
+    }
+
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(DesignTokens.Spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(DesignTokens.Radius.sm))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = insight.title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = insight.description,
+                    fontSize = 12.sp,
+                    color = colors.textSecondary,
+                    lineHeight = 17.sp
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun CalendarContent(viewModel: StatsViewModel) {
-    val calendarData by viewModel.calendarData.collectAsState()
-    val recordsForDate by viewModel.recordsForSelectedDate.collectAsState()
-    
+    val calendarData by viewModel.calendarData.collectAsStateWithLifecycle()
+    val recordsForDate by viewModel.recordsForSelectedDate.collectAsStateWithLifecycle()
+
     var selectedDate by remember { mutableStateOf<Calendar?>(null) }
     var showAddRecordSheet by remember { mutableStateOf(false) }
-    
-    val today = Calendar.getInstance()
-    val isFutureDate = selectedDate != null && selectedDate!!.timeInMillis > today.timeInMillis
-    
-    LaunchedEffect(Unit) {
-        val now = Calendar.getInstance()
-        val start = (now.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val end = (now.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+
+    val todayEnd = remember {
+        Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 23)
             set(Calendar.MINUTE, 59)
             set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
         }.timeInMillis
-        viewModel.loadCalendarData(start, end)
     }
+    val isFutureDate = selectedDate != null && selectedDate!!.timeInMillis > todayEnd
 
     if (showAddRecordSheet && selectedDate != null) {
         AddRecordForDateSheet(
@@ -173,15 +228,15 @@ private fun CalendarContent(viewModel: StatsViewModel) {
             onDismiss = { showAddRecordSheet = false },
             onAdd = { timestamp, duration, mood, note, tags ->
                 viewModel.addRecordForDate(
-                    com.daolema.app.data.db.entity.Record(
+                    Record(
                         timestamp = timestamp,
                         duration = duration,
-                        mood = mood ?: 3,
-                        note = note
+                        mood = mood,
+                        note = note,
+                        tags = tags.joinToString(",").takeIf { it.isNotBlank() }
                     )
                 )
                 showAddRecordSheet = false
-                selectedDate?.let { viewModel.loadRecordsForDate(it.timeInMillis) }
             }
         )
     }
@@ -214,6 +269,7 @@ private fun CalendarContent(viewModel: StatsViewModel) {
                     set(Calendar.HOUR_OF_DAY, 23)
                     set(Calendar.MINUTE, 59)
                     set(Calendar.SECOND, 59)
+                    set(Calendar.MILLISECOND, 999)
                 }.timeInMillis
                 viewModel.loadCalendarData(start, end)
             }
@@ -223,10 +279,10 @@ private fun CalendarContent(viewModel: StatsViewModel) {
 
 @Composable
 private fun TrendContent(viewModel: StatsViewModel) {
-    val dailyData by viewModel.dailyTrendData.collectAsState()
-    val monthlyData by viewModel.monthlyTrendData.collectAsState()
-    val yearlyData by viewModel.yearlyTrendData.collectAsState()
-    
+    val dailyData by viewModel.dailyTrendData.collectAsStateWithLifecycle()
+    val monthlyData by viewModel.monthlyTrendData.collectAsStateWithLifecycle()
+    val yearlyData by viewModel.yearlyTrendData.collectAsStateWithLifecycle()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -248,20 +304,9 @@ private fun TrendContent(viewModel: StatsViewModel) {
 
 @Composable
 private fun AchievementsContent(uiState: StatsViewModel.UiState) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-        contentPadding = PaddingValues(
-            start = DesignTokens.Spacing.lg,
-            end = DesignTokens.Spacing.lg,
-            bottom = DesignTokens.Spacing.xxl
-        )
-    ) {
-        item {
-            AchievementsList(
-                achievements = uiState.achievements,
-                allDefs = uiState.allAchievementDefs
-            )
-        }
-    }
+    AchievementsList(
+        achievements = uiState.achievements,
+        allDefs = uiState.allAchievementDefs,
+        modifier = Modifier.fillMaxSize()
+    )
 }

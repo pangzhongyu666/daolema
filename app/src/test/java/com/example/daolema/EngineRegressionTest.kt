@@ -1,0 +1,217 @@
+package com.daolema.app.domain.engine
+
+import com.daolema.app.data.db.entity.Achievement
+import com.daolema.app.data.db.entity.Challenge
+import com.daolema.app.data.db.entity.Record
+import com.daolema.app.data.db.entity.StreakRecord
+import com.daolema.app.data.export.ExportManager
+import com.daolema.app.domain.model.AchievementDef
+import com.daolema.app.domain.model.InsightLevel
+import com.daolema.app.domain.model.RiskLevel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+class EngineRegressionTest {
+
+    // region RiskEngine
+
+    @Test
+    fun `weekend multiplier uses SQLite day numbering 0=Sunday 6=Saturday`() {
+        val hourDist = mapOf(10 to 5)
+        // Sunday(0)=4, Saturday(6)=6 -> weekend avg 5/day; Mon-Fri total 10 -> 2/day
+        val dayDist = mapOf(0 to 4, 6 to 6, 1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2)
+
+        val prediction = RiskEngine.predict(hourDist, dayDist)
+
+        assertEquals(2.5f, prediction.weekendMultiplier, 0.001f)
+    }
+
+    @Test
+    fun `weekend multiplier falls back to one when no weekday data`() {
+        val hourDist = mapOf(10 to 5)
+        val dayDist = mapOf(0 to 4, 6 to 6)
+
+        val prediction = RiskEngine.predict(hourDist, dayDist)
+
+        assertEquals(1f, prediction.weekendMultiplier, 0.001f)
+    }
+
+    @Test
+    fun `risk is high when current hour count matches the peak`() {
+        val hourDist = (0..23).associateWith { 1 }
+
+        val prediction = RiskEngine.predict(hourDist, emptyMap())
+
+        assertEquals(RiskLevel.HIGH, prediction.riskLevel)
+        assertTrue(prediction.isCurrentHourRisky)
+    }
+
+    @Test
+    fun `empty distribution yields low risk`() {
+        val prediction = RiskEngine.predict(emptyMap(), emptyMap())
+
+        assertEquals(RiskLevel.LOW, prediction.riskLevel)
+        assertFalse(prediction.isCurrentHourRisky)
+    }
+
+    // endregion
+
+    // region AchievementEngine
+
+    private val zone: ZoneId = ZoneId.systemDefault()
+
+    private fun recordAt(daysAgo: Int, hour: Int = 10, duration: Int? = null, mood: Int? = null): Record {
+        val ts = LocalDateTime.now(zone).minusDays(daysAgo.toLong()).withHour(hour)
+            .withMinute(0).withSecond(0).withNano(0)
+            .atZone(zone).toInstant().toEpochMilli()
+        return Record(timestamp = ts, duration = duration, mood = mood)
+    }
+
+    @Test
+    fun `streak achievements unlock based on current streak days`() {
+        val unlocked = AchievementEngine.check(records = emptyList(), currentStreakDays = 7)
+
+        assertTrue(unlocked.contains(AchievementDef.BEGINNER))
+        assertTrue(unlocked.contains(AchievementDef.INTERMEDIATE))
+        assertFalse(unlocked.contains(AchievementDef.ADVANCED))
+    }
+
+    @Test
+    fun `speedrunner requires duration below five minutes`() {
+        val fourMinutes = listOf(recordAt(0, duration = 4))
+        val fiveMinutes = listOf(recordAt(0, duration = 5))
+
+        assertTrue(AchievementEngine.check(fourMinutes, 0).contains(AchievementDef.SPEEDRUNNER))
+        assertFalse(AchievementEngine.check(fiveMinutes, 0).contains(AchievementDef.SPEEDRUNNER))
+    }
+
+    @Test
+    fun `marathon requires duration over thirty minutes`() {
+        val thirtyOne = listOf(recordAt(0, duration = 31))
+        val thirty = listOf(recordAt(0, duration = 30))
+
+        assertTrue(AchievementEngine.check(thirtyOne, 0).contains(AchievementDef.MARATHON))
+        assertFalse(AchievementEngine.check(thirty, 0).contains(AchievementDef.MARATHON))
+    }
+
+    @Test
+    fun `daily driver unlocks for activity on three consecutive days`() {
+        val records = listOf(recordAt(0), recordAt(1), recordAt(2))
+
+        val unlocked = AchievementEngine.check(records, 0)
+
+        assertTrue(unlocked.contains(AchievementDef.DAILY_DRIVER))
+    }
+
+    @Test
+    fun `daily driver unlocks even if historical 3-day streak happened earlier`() {
+        val records = listOf(recordAt(0), recordAt(5), recordAt(6), recordAt(7))
+
+        val unlocked = AchievementEngine.check(records, 0)
+
+        assertTrue(unlocked.contains(AchievementDef.DAILY_DRIVER))
+    }
+
+    @Test
+    fun `daily driver does not unlock when a day is missing`() {
+        val records = listOf(recordAt(0), recordAt(2), recordAt(3))
+
+        val unlocked = AchievementEngine.check(records, 0)
+
+        assertFalse(unlocked.contains(AchievementDef.DAILY_DRIVER))
+    }
+
+    @Test
+    fun `challenge achievements follow completed challenge count`() {
+        assertTrue(
+            AchievementEngine.check(emptyList(), 0, completedChallenges = 1)
+                .contains(AchievementDef.CHALLENGE_WINNER)
+        )
+        assertFalse(
+            AchievementEngine.check(emptyList(), 0, completedChallenges = 1)
+                .contains(AchievementDef.CHALLENGE_MASTER)
+        )
+        assertTrue(
+            AchievementEngine.check(emptyList(), 0, completedChallenges = 5)
+                .contains(AchievementDef.CHALLENGE_MASTER)
+        )
+    }
+
+    // endregion
+
+    // region InsightEngine
+
+    @Test
+    fun `insight engine wraps midnight hour safely without 24-00`() {
+        val records = listOf(recordAt(0, hour = 23))
+        val insights = InsightEngine.generate(records)
+
+        val peakInsight = insights.first { it.title == "高发时段" }
+        assertTrue(peakInsight.description.contains("23:00–00:00"))
+    }
+
+    @Test
+    fun `insight engine computes positive mood insight for high moods`() {
+        val records = listOf(
+            recordAt(0, mood = 5),
+            recordAt(1, mood = 4),
+            recordAt(2, mood = 4)
+        )
+        val insights = InsightEngine.generate(records)
+
+        val moodInsight = insights.first { it.title == "情绪均值" }
+        assertEquals(InsightLevel.POSITIVE, moodInsight.level)
+    }
+
+    // endregion
+
+    // region ExportManager
+
+    @Test
+    fun `csv export and import preserves commas quotes and newlines`() {
+        val original = listOf(
+            Record(
+                id = 1,
+                timestamp = 1_700_000_000_000L,
+                duration = 12,
+                mood = 4,
+                tags = "压力大,睡前",
+                note = "测试\"引号\"和,逗号\n以及换行"
+            )
+        )
+
+        val csv = ExportManager.exportCsv(original)
+        val imported = ExportManager.importCsv(csv)
+
+        assertEquals(1, imported.size)
+        assertEquals(original[0].timestamp, imported[0].timestamp)
+        assertEquals(original[0].duration, imported[0].duration)
+        assertEquals(original[0].mood, imported[0].mood)
+        assertEquals(original[0].tags, imported[0].tags)
+        assertEquals(original[0].note, imported[0].note)
+    }
+
+    @Test
+    fun `json export and parseAllFromJson round-trips all entities`() {
+        val records = listOf(Record(id = 1, timestamp = 1_700_000_000_000L, duration = 10, mood = 3, tags = "独处", note = "hi"))
+        val streaks = listOf(StreakRecord(id = 1, startTime = 1_700_000_000_000L, endTime = null, daysCount = 0))
+        val achievements = listOf(Achievement(id = "beginner", unlockedAt = 1_700_000_000_000L, notified = true))
+        val challenges = listOf(Challenge(id = 1, targetDays = 7, startTime = 1_700_000_000_000L, isActive = true))
+
+        val json = ExportManager.exportJson(records, streaks, achievements, challenges)
+        val parsed = ExportManager.parseAllFromJson(json)
+
+        assertEquals(1, parsed.records.size)
+        assertEquals(1, parsed.streaks.size)
+        assertEquals(1, parsed.achievements.size)
+        assertEquals(1, parsed.challenges.size)
+        assertEquals("beginner", parsed.achievements.first().id)
+        assertEquals(7, parsed.challenges.first().targetDays)
+    }
+
+    // endregion
+}

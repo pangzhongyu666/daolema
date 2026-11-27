@@ -1,5 +1,7 @@
 package com.daolema.app.data.repository
 
+import androidx.room.withTransaction
+import com.daolema.app.data.db.AppDatabase
 import com.daolema.app.data.db.dao.HourCount
 import com.daolema.app.data.db.dao.MoodCount
 import com.daolema.app.data.db.dao.RecordDao
@@ -7,12 +9,16 @@ import com.daolema.app.data.db.dao.StreakDao
 import com.daolema.app.data.db.entity.Record
 import com.daolema.app.data.db.entity.StreakRecord
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class RecordRepository @Inject constructor(
+    private val db: AppDatabase,
     private val recordDao: RecordDao,
     private val streakDao: StreakDao
 ) {
@@ -20,22 +26,68 @@ class RecordRepository @Inject constructor(
 
     suspend fun getAll(): List<Record> = recordDao.getAll()
 
-    suspend fun addRecord(record: Record): Long {
+    suspend fun addRecord(record: Record): Long = db.withTransaction {
         val id = recordDao.insert(record)
-        // End any active streak when a new record is added
-        val activeStreak = streakDao.getActive()
-        if (activeStreak != null) {
-            val days = ((record.timestamp - activeStreak.startTime) / 86400_000).toInt()
-            streakDao.update(activeStreak.copy(endTime = record.timestamp, daysCount = days))
-        }
-        // Start a new streak
-        streakDao.insert(StreakRecord(startTime = record.timestamp, daysCount = 0))
-        return id
+        rebuildStreaksLocked()
+        id
     }
 
-    suspend fun updateRecord(record: Record) = recordDao.update(record)
+    suspend fun addRecords(records: List<Record>) = db.withTransaction {
+        records.forEach { recordDao.insert(it) }
+        rebuildStreaksLocked()
+    }
 
-    suspend fun deleteRecord(record: Record) = recordDao.delete(record)
+    suspend fun updateRecord(record: Record) {
+        db.withTransaction {
+            recordDao.update(record)
+            rebuildStreaksLocked()
+        }
+    }
+
+    suspend fun deleteRecord(record: Record) {
+        db.withTransaction {
+            recordDao.delete(record)
+            rebuildStreaksLocked()
+        }
+    }
+
+    suspend fun rebuildStreaks() {
+        db.withTransaction {
+            rebuildStreaksLocked()
+        }
+    }
+
+    /**
+     * Rebuilds the streaks table so it always matches the records.
+     * Each record ends the previous streak and starts a new one, so adding
+     * back-dated records or deleting records can no longer corrupt the data.
+     * Must be called inside a [db.withTransaction] block.
+     */
+    private suspend fun rebuildStreaksLocked() {
+        val records = recordDao.getAll().sortedBy { it.timestamp }
+        streakDao.deleteAll()
+        if (records.isEmpty()) return
+
+        val zone = ZoneId.systemDefault()
+        var previousStart = records.first().timestamp
+        for (i in 1 until records.size) {
+            val current = records[i].timestamp
+            val days = ChronoUnit.DAYS.between(
+                Instant.ofEpochMilli(previousStart).atZone(zone).toLocalDate(),
+                Instant.ofEpochMilli(current).atZone(zone).toLocalDate()
+            ).toInt().coerceAtLeast(0)
+            streakDao.insert(
+                StreakRecord(
+                    startTime = previousStart,
+                    endTime = current,
+                    daysCount = days
+                )
+            )
+            previousStart = current
+        }
+        // The streak that is still running (no end time yet)
+        streakDao.insert(StreakRecord(startTime = previousStart, daysCount = 0))
+    }
 
     suspend fun getLatest(): Record? = recordDao.getLatest()
 
@@ -71,8 +123,8 @@ class RecordRepository @Inject constructor(
 
     suspend fun getCurrentStreakDays(): Int {
         val latest = recordDao.getLatest() ?: return 0
-        val elapsed = System.currentTimeMillis() - latest.timestamp
-        return (elapsed / 86400_000).toInt()
+        val elapsed = (System.currentTimeMillis() - latest.timestamp).coerceAtLeast(0L)
+        return (elapsed / 86400_000L).toInt()
     }
 
     suspend fun getLongestStreak(): Int = streakDao.getLongestDays() ?: 0
@@ -100,6 +152,10 @@ class RecordRepository @Inject constructor(
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
+            // 如果当前周几在 firstDayOfWeek 之前，Calendar 可能跳到下一周
+            if (timeInMillis > System.currentTimeMillis()) {
+                add(Calendar.WEEK_OF_YEAR, -1)
+            }
         }
         return recordDao.countByRange(cal.timeInMillis, System.currentTimeMillis())
     }

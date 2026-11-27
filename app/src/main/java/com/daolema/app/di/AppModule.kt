@@ -1,7 +1,6 @@
 package com.daolema.app.di
 
 import android.content.Context
-import com.daolema.app.backup.CloudBackupManager
 import com.daolema.app.data.db.AppDatabase
 import com.daolema.app.data.db.dao.AchievementDao
 import com.daolema.app.data.db.dao.ChallengeDao
@@ -41,16 +40,4 @@ object AppModule {
 
     @Provides
     fun provideStreakDao(db: AppDatabase): StreakDao = db.streakDao()
-
-    @Provides
-    @Singleton
-    fun provideCloudBackupManager(
-        @ApplicationContext context: Context,
-        recordDao: RecordDao,
-        streakDao: StreakDao,
-        challengeDao: ChallengeDao,
-        achievementDao: AchievementDao
-    ): CloudBackupManager {
-        return CloudBackupManager(context, recordDao, streakDao, challengeDao, achievementDao)
-    }
 }

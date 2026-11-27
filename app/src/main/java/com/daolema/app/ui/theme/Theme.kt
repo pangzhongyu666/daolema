@@ -10,8 +10,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -21,20 +21,20 @@ import com.daolema.app.ui.theme.ThemeColors.ColorSet
 
 private val DarkColorScheme = darkColorScheme(
     primary = AppColors.Dark.AccentPrimary,
-    onPrimary = Color.White,
-    primaryContainer = AppColors.Dark.AccentPrimary.copy(alpha = 0.12f),
+    onPrimary = Color(0xFF0B1F16),
+    primaryContainer = AppColors.Dark.AccentPrimary.copy(alpha = 0.16f),
     onPrimaryContainer = AppColors.Dark.TextPrimary,
     secondary = AppColors.Dark.AccentSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = AppColors.Dark.AccentSecondary.copy(alpha = 0.12f),
+    onSecondary = Color(0xFF1F1607),
+    secondaryContainer = AppColors.Dark.AccentSecondary.copy(alpha = 0.16f),
     onSecondaryContainer = AppColors.Dark.TextPrimary,
     tertiary = AppColors.Dark.AccentTertiary,
-    onTertiary = Color.White,
-    tertiaryContainer = AppColors.Dark.AccentTertiary.copy(alpha = 0.12f),
+    onTertiary = Color(0xFF0A1B24),
+    tertiaryContainer = AppColors.Dark.AccentTertiary.copy(alpha = 0.16f),
     onTertiaryContainer = AppColors.Dark.TextPrimary,
     error = AppColors.Dark.Danger,
     onError = Color.White,
-    errorContainer = AppColors.Dark.Danger.copy(alpha = 0.12f),
+    errorContainer = AppColors.Dark.Danger.copy(alpha = 0.16f),
     onErrorContainer = AppColors.Dark.Danger,
     background = AppColors.Dark.BgPrimary,
     onBackground = AppColors.Dark.TextPrimary,
@@ -47,7 +47,7 @@ private val DarkColorScheme = darkColorScheme(
     inverseSurface = AppColors.Dark.BgElevated,
     inverseOnSurface = AppColors.Dark.TextPrimary,
     inversePrimary = AppColors.Dark.AccentPrimary,
-    surfaceTint = AppColors.Dark.AccentPrimary,
+    surfaceTint = Color.Transparent,
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -78,15 +78,14 @@ private val LightColorScheme = lightColorScheme(
     inverseSurface = AppColors.Light.BgElevated,
     inverseOnSurface = AppColors.Light.TextPrimary,
     inversePrimary = AppColors.Light.AccentPrimary,
-    surfaceTint = AppColors.Light.AccentPrimary,
+    surfaceTint = Color.Transparent,
 )
 
 val LocalAppColors = staticCompositionLocalOf { ThemeColors.getColors(true) }
 
 @Composable
-fun appColors(): ColorSet {
-    return LocalAppColors.current
-}
+@ReadOnlyComposable
+fun appColors(): ColorSet = LocalAppColors.current
 
 @Composable
 fun DaoLeMaTheme(
@@ -106,9 +105,11 @@ fun DaoLeMaTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
         }
     }
 

@@ -13,7 +13,8 @@ class AutoLockManager @Inject constructor() {
     }
 
     fun isLockRequired(): Boolean {
-        if (autoLockTimeoutSeconds <= 0L) return true
+        // A non-positive timeout means the auto-lock feature is disabled.
+        if (autoLockTimeoutSeconds <= 0L) return false
         return System.currentTimeMillis() - lastActiveTime > autoLockTimeoutSeconds * 1000L
     }
 }

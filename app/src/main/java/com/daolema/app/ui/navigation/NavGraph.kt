@@ -1,18 +1,34 @@
 package com.daolema.app.ui.navigation
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,7 +36,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -36,6 +58,7 @@ import com.daolema.app.ui.history.HistoryScreen
 import com.daolema.app.ui.home.HomeScreen
 import com.daolema.app.ui.settings.SettingsScreen
 import com.daolema.app.ui.stats.StatsScreen
+import com.daolema.app.ui.theme.AppMotion
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
@@ -45,11 +68,11 @@ sealed class Screen(
     val icon: ImageVector,
     val selectedIcon: ImageVector
 ) {
-    object Home : Screen("home", "首页", Icons.Rounded.Home, Icons.Rounded.Home)
-    object Challenge : Screen("challenge", "挑战", Icons.Rounded.Flag, Icons.Rounded.Flag)
-    object Stats : Screen("stats", "统计", Icons.Rounded.Analytics, Icons.Rounded.Analytics)
-    object History : Screen("history", "记录", Icons.Rounded.History, Icons.Rounded.History)
-    object Settings : Screen("settings", "设置", Icons.Rounded.Settings, Icons.Rounded.Settings)
+    object Home : Screen("home", "首页", Icons.Outlined.Home, Icons.Rounded.Home)
+    object Challenge : Screen("challenge", "挑战", Icons.Outlined.Flag, Icons.Rounded.Flag)
+    object Stats : Screen("stats", "统计", Icons.Outlined.BarChart, Icons.Rounded.BarChart)
+    object History : Screen("history", "记录", Icons.Outlined.History, Icons.Rounded.History)
+    object Settings : Screen("settings", "设置", Icons.Outlined.Settings, Icons.Rounded.Settings)
 }
 
 val appScreens = listOf(
@@ -69,16 +92,17 @@ fun AppNavGraph(
         navController = navController,
         startDestination = Screen.Home.route,
         enterTransition = {
-            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))
+            fadeIn(animationSpec = AppMotion.quickFade(200)) +
+                scaleIn(initialScale = 0.985f, animationSpec = AppMotion.quickFade(200))
         },
         exitTransition = {
-            fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing))
+            fadeOut(animationSpec = AppMotion.quickFade(140))
         },
         popEnterTransition = {
-            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))
+            fadeIn(animationSpec = AppMotion.quickFade(200))
         },
         popExitTransition = {
-            fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing))
+            fadeOut(animationSpec = AppMotion.quickFade(140))
         }
     ) {
         composable(Screen.Home.route) { HomeScreen(innerPadding = innerPadding) }
@@ -92,54 +116,73 @@ fun AppNavGraph(
 @Composable
 fun AppBottomBar(navController: NavController) {
     val colors = appColors()
+    val haptic = LocalHapticFeedback.current
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-
-    val screensToShow = appScreens
+    val selectedIndex = appScreens.indexOfFirst { currentDestination.isScreenSelected(it) }.coerceAtLeast(0)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.sm)
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = DesignTokens.Elevation.xl,
+                    elevation = if (colors.isDark) 10.dp else 6.dp,
                     shape = RoundedCornerShape(DesignTokens.Radius.xl),
-                    spotColor = Color.Black.copy(alpha = 0.15f)
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.4f else 0.08f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.1f)
                 )
                 .clip(RoundedCornerShape(DesignTokens.Radius.xl))
-                .background(colors.bgSecondary.copy(alpha = 0.95f))
+                .background(colors.bgSecondary.copy(alpha = 0.97f))
                 .border(
                     width = 1.dp,
-                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                        colors = listOf(
-                            colors.borderDefault.copy(alpha = 0.5f),
-                            colors.borderSubtle.copy(alpha = 0.3f)
-                        )
-                    ),
+                    color = colors.borderDefault,
                     shape = RoundedCornerShape(DesignTokens.Radius.xl)
                 )
+                .padding(horizontal = 6.dp, vertical = 6.dp)
         ) {
-            Row(
+            val itemWidth = maxWidth / appScreens.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = itemWidth * selectedIndex,
+                animationSpec = AppMotion.snappySpring(),
+                label = "nav_pill_offset"
+            )
+
+            // 滑动胶囊背景指示器（lambda offset 避免动画每帧重组）
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = DesignTokens.Spacing.sm, vertical = DesignTokens.Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                    .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
+                    .width(itemWidth)
+                    .height(52.dp)
+                    .padding(horizontal = 2.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.accentPrimary.copy(alpha = if (colors.isDark) 0.16f else 0.11f))
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                screensToShow.forEach { screen ->
+                appScreens.forEachIndexed { index, screen ->
+                    val isSelected = index == selectedIndex
                     NavBarItem(
                         screen = screen,
-                        isSelected = currentDestination.isScreenSelected(screen),
+                        isSelected = isSelected,
                         onClick = {
-                            navController.navigate(screen.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
                         }
                     )
@@ -157,88 +200,55 @@ private fun RowScope.NavBarItem(
 ) {
     val colors = appColors()
     val interactionSource = remember { MutableInteractionSource() }
-    
-    val animatedProgress by animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0f,
-        animationSpec = tween(250, easing = FastOutSlowInEasing),
-        label = "selection_progress"
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val pressScale by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 0.90f
+            isSelected -> 1.04f
+            else -> 1f
+        },
+        animationSpec = AppMotion.playfulSpring(),
+        label = "nav_item_scale"
     )
 
-    val iconColor by animateColorAsState(
+    val contentColor by animateColorAsState(
         targetValue = if (isSelected) colors.accentPrimary else colors.textMuted,
-        animationSpec = tween(200),
-        label = "icon_color"
+        animationSpec = AppMotion.quickFade(180),
+        label = "nav_item_color"
     )
 
-    val textColor by animateColorAsState(
-        targetValue = if (isSelected) colors.accentPrimary else colors.textMuted,
-        animationSpec = tween(200),
-        label = "text_color"
-    )
-
-    val bgAlpha = (animatedProgress * 0.12f)
-
-    Box(
+    Column(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(DesignTokens.Radius.md))
-            .background(colors.accentPrimary.copy(alpha = bgAlpha))
+            .height(52.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .semantics { selected = isSelected }
             .clickable(
                 interactionSource = interactionSource,
-                indication = null
-            ) { onClick() }
-            .padding(vertical = DesignTokens.Spacing.sm),
-        contentAlignment = Alignment.Center
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(colors.accentPrimary.copy(alpha = 0.15f))
-                    )
-                }
-                Icon(
-                    imageVector = if (isSelected) screen.selectedIcon else screen.icon,
-                    contentDescription = screen.title,
-                    modifier = Modifier.size(DesignTokens.IconSize.lg),
-                    tint = iconColor
-                )
-            }
-
-            Spacer(Modifier.height(DesignTokens.Spacing.xs))
-
-            Text(
-                text = screen.title,
-                fontSize = 10.5.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = textColor,
-                maxLines = 1,
-                letterSpacing = 0.3.sp
-            )
-
-            AnimatedVisibility(
-                visible = isSelected,
-                enter = fadeIn(tween(200)) + expandHorizontally(tween(200)),
-                exit = fadeOut(tween(150)) + shrinkHorizontally(tween(150))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = DesignTokens.Spacing.xs)
-                        .width(16.dp)
-                        .height(2.dp)
-                        .clip(CircleShape)
-                        .background(colors.accentPrimary)
-                )
-            }
-        }
+        Icon(
+            imageVector = if (isSelected) screen.selectedIcon else screen.icon,
+            contentDescription = screen.title,
+            modifier = Modifier
+                .size(22.dp)
+                .scale(pressScale),
+            tint = contentColor
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = screen.title,
+            fontSize = 11.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1
+        )
     }
 }
 

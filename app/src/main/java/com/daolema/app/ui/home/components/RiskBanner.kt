@@ -1,27 +1,28 @@
 package com.daolema.app.ui.home.components
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daolema.app.domain.model.RiskLevel
 import com.daolema.app.domain.model.RiskPrediction
+import com.daolema.app.ui.components.PulsingDot
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
+import java.util.Locale
 
 @Composable
 fun RiskBanner(
@@ -29,62 +30,36 @@ fun RiskBanner(
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
-    val (bgColor, borderColor, iconColor, accentColor) = when (risk.riskLevel) {
-        RiskLevel.HIGH -> Tuple4(
-            colors.danger.copy(alpha = 0.10f),
-            colors.danger.copy(alpha = 0.25f),
-            colors.danger,
-            colors.danger
-        )
-        RiskLevel.MEDIUM -> Tuple4(
-            colors.warning.copy(alpha = 0.10f),
-            colors.warning.copy(alpha = 0.25f),
-            colors.warning,
-            colors.warning
-        )
-        RiskLevel.LOW -> Tuple4(
-            colors.success.copy(alpha = 0.10f),
-            colors.success.copy(alpha = 0.25f),
-            colors.success,
-            colors.success
-        )
+    val accent = when (risk.riskLevel) {
+        RiskLevel.HIGH -> colors.danger
+        RiskLevel.MEDIUM -> colors.warning
+        RiskLevel.LOW -> colors.success
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
-    )
-    
-    val riskReason = when (risk.riskLevel) {
-        RiskLevel.HIGH -> "当前处于高风险时段"
-        RiskLevel.MEDIUM -> "当前处于中等风险时段"
-        RiskLevel.LOW -> "当前处于低风险时段"
+    val title = when (risk.riskLevel) {
+        RiskLevel.HIGH -> "此刻是你的高频时段，多留意状态"
+        RiskLevel.MEDIUM -> "接近常见波动时段"
+        RiskLevel.LOW -> "当前时段相对平稳"
     }
-    
-    val suggestion = "高峰时段: ${risk.peakHour}:00 (${risk.peakHourCount}次记录)"
+
+    val hourRange = String.format(Locale.getDefault(), "%02d:00", risk.peakHour)
+    val detail = "历史峰值在 $hourRange 左右（共 ${risk.peakHourCount} 次），可以试试散步或喝杯水转移注意力"
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DesignTokens.Spacing.lg)
             .clip(RoundedCornerShape(DesignTokens.Radius.lg))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(DesignTokens.Radius.lg))
+            .background(accent.copy(alpha = if (colors.isDark) 0.12f else 0.08f))
+            .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(DesignTokens.Radius.lg))
             .padding(DesignTokens.Spacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .scale(pulseScale)
-                .clip(RoundedCornerShape(DesignTokens.Radius.md))
-                .background(iconColor.copy(alpha = 0.15f)),
+                .clip(RoundedCornerShape(DesignTokens.Radius.sm))
+                .background(accent.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -94,43 +69,30 @@ fun RiskBanner(
                     RiskLevel.LOW -> Icons.Rounded.CheckCircle
                 },
                 contentDescription = null,
-                modifier = Modifier.size(DesignTokens.IconSize.lg),
-                tint = iconColor
+                modifier = Modifier.size(20.dp),
+                tint = accent
             )
         }
 
-        Spacer(Modifier.width(DesignTokens.Spacing.lg))
+        Spacer(Modifier.width(DesignTokens.Spacing.md))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = riskReason,
+                text = title,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary,
-                letterSpacing = 0.2.sp
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary
             )
-            Spacer(Modifier.height(DesignTokens.Spacing.xs))
+            Spacer(Modifier.height(2.dp))
             Text(
-                text = suggestion,
+                text = detail,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
                 color = colors.textSecondary,
-                letterSpacing = 0.1.sp
+                lineHeight = 17.sp
             )
         }
 
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(RoundedCornerShape(50))
-                .background(accentColor)
-        )
+        Spacer(Modifier.width(DesignTokens.Spacing.sm))
+        PulsingDot(color = accent)
     }
 }
-
-private data class Tuple4<A, B, C, D>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D
-)

@@ -15,3 +15,9 @@
 local.properties
 /.trae
 /.kotlin/sessions
+/.gradle-home
+/build-log*.txt
+
+/keystore/
+/keystore.properties
+

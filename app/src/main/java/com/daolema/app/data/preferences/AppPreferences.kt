@@ -53,10 +53,10 @@ class AppPreferences @Inject constructor(
     val isAutoBackupEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_AUTO_BACKUP_ENABLED] ?: false }
     val isCloudBackupEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_CLOUD_BACKUP_ENABLED] ?: false }
     val lastCloudBackupTime: Flow<Long> = context.dataStore.data.map { it[LAST_CLOUD_BACKUP_TIME] ?: 0L }
-    val userNickname: Flow<String> = context.dataStore.data.map { it[USER_NICKNAME] ?: "�û�" }
+    val userNickname: Flow<String> = context.dataStore.data.map { it[USER_NICKNAME] ?: "用户" }
     val userAvatarUri: Flow<String?> = context.dataStore.data.map { it[USER_AVATAR_URI] }
     val customTags: Flow<List<String>> = context.dataStore.data.map {
-        (it[CUSTOM_TAGS] ?: "˯ǰ,���,�峿,��ĩ,����ʱ,ѹ����,����,���ƺ�,��Ϸ��")
+        (it[CUSTOM_TAGS] ?: "睡前,深夜,清晨,周末,无聊时,压力大,独处,喝醉后,游戏后")
             .split(",")
             .filter { tag -> tag.isNotBlank() }
     }

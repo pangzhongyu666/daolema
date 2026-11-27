@@ -1,28 +1,25 @@
 package com.daolema.app.ui.home.components
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.daolema.app.domain.model.AchievementDef
+import com.daolema.app.ui.theme.AppMotion
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
 
@@ -34,32 +31,17 @@ fun AchievementUnlockDialog(
     val colors = appColors()
     var isVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        isVisible = true
-    }
+    LaunchedEffect(Unit) { isVisible = true }
 
     val scale by animateFloatAsState(
-        targetValue = if (isVisible) 1f else 0.5f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "scale"
-    )
-
-    val rotateTransition = rememberInfiniteTransition(label = "rotate")
-    val rotation by rotateTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(10000, easing = LinearEasing)
-        ),
-        label = "rotation"
+        targetValue = if (isVisible) 1f else 0.85f,
+        animationSpec = AppMotion.playfulSpring(),
+        label = "achievement_dialog_scale"
     )
 
     Dialog(onDismissRequest = onDismiss) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .scale(scale)
                 .fillMaxWidth()
@@ -67,89 +49,66 @@ fun AchievementUnlockDialog(
                     color = colors.bgSecondary,
                     shape = RoundedCornerShape(DesignTokens.Radius.xl)
                 )
-                .border(2.dp, colors.warning.copy(alpha = 0.5f), RoundedCornerShape(DesignTokens.Radius.xl))
-                .padding(DesignTokens.Spacing.xxxl)
+                .border(1.dp, colors.accentSecondary.copy(alpha = 0.4f), RoundedCornerShape(DesignTokens.Radius.xl))
+                .padding(DesignTokens.Spacing.xxl)
         ) {
-            Canvas(modifier = Modifier.size(300.dp)) {
-                withTransform({ rotate(rotation) }) {
-                    val rayCount = 12
-                    for (i in 0 until rayCount) {
-                        withTransform({ rotate(360f / rayCount * i) }) {
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(colors.warning.copy(alpha = 0.1f), Color.Transparent)
-                                ),
-                                topLeft = androidx.compose.ui.geometry.Offset(-20f, -150f),
-                                size = androidx.compose.ui.geometry.Size(40f, 150f)
-                            )
-                        }
-                    }
-                }
+            Text(
+                text = "解锁新成就",
+                fontSize = 12.sp,
+                color = colors.accentSecondary,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(Modifier.height(DesignTokens.Spacing.lg))
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(84.dp)
+                    .background(colors.accentSecondary.copy(alpha = 0.16f), CircleShape)
+                    .border(1.5.dp, colors.accentSecondary.copy(alpha = 0.45f), CircleShape)
+            ) {
+                Icon(
+                    imageVector = achievement.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = colors.accentSecondary
+                )
             }
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
+            Spacer(Modifier.height(DesignTokens.Spacing.lg))
+
+            Text(
+                text = stringResource(achievement.titleResId),
+                fontSize = 22.sp,
+                color = colors.textPrimary,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+                text = stringResource(achievement.descResId),
+                fontSize = 14.sp,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(DesignTokens.Spacing.xxl))
+
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.accentPrimary,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(DesignTokens.ButtonHeight.md),
+                shape = RoundedCornerShape(DesignTokens.Radius.lg)
             ) {
-                Text(
-                    "ACHIEVEMENT UNLOCKED!",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.warning,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
-
-                Spacer(Modifier.height(DesignTokens.Spacing.xxl))
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(colors.warning.copy(alpha = 0.3f), colors.warning)
-                            ),
-                            shape = CircleShape
-                        )
-                ) {
-                    Icon(
-                        imageVector = achievement.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = Color.White
-                    )
-                }
-
-                Spacer(Modifier.height(DesignTokens.Spacing.xxl))
-
-                Text(
-                    stringResource(achievement.titleResId),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.textPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(Modifier.height(DesignTokens.Spacing.sm))
-
-                Text(
-                    stringResource(achievement.descResId),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                Spacer(Modifier.height(DesignTokens.Spacing.xxxl))
-
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.warning,
-                        contentColor = colors.bgPrimary
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(DesignTokens.Radius.lg)
-                ) {
-                    Text("AWESOME!", fontWeight = FontWeight.Bold)
-                }
+                Text("太棒了", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
         }
     }

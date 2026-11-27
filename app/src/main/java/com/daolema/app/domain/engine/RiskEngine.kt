@@ -26,9 +26,9 @@ object RiskEngine {
         }
 
         // Weekend multiplier: (weekend per day) / (weekday per day)
-        // Day of week: 1=Sunday, 7=Saturday in Calendar
-        val weekendTotal = (dayDist[1] ?: 0) + (dayDist[7] ?: 0)
-        val weekdayTotal = (2..6).sumOf { dayDist[it] ?: 0 }
+        // dayDist comes from SQLite strftime('%w'): 0=Sunday .. 6=Saturday
+        val weekendTotal = (dayDist[0] ?: 0) + (dayDist[6] ?: 0)
+        val weekdayTotal = (1..5).sumOf { dayDist[it] ?: 0 }
         val multiplier = if (weekdayTotal > 0) (weekendTotal / 2f) / (weekdayTotal / 5f) else 1f
 
         return RiskPrediction(

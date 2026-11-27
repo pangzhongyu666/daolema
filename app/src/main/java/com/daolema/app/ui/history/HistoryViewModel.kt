@@ -41,9 +41,7 @@ class HistoryViewModel @Inject constructor(
     private fun loadRecords() {
         viewModelScope.launch {
             repo.getAllFlow().collect { records ->
-                _uiState.update { 
-                    applyFilters(it.copy(allRecords = records))
-                }
+                _uiState.update { applyFilters(it.copy(allRecords = records)) }
             }
         }
     }
@@ -61,19 +59,25 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun setDateRange(start: Long?, end: Long?) {
-        _uiState.update { applyFilters(it.copy(startDate = start, endDate = end, scrollToTop = true)) }
+        val (from, to) = when {
+            start != null && end != null && start > end -> end to start
+            else -> start to end
+        }
+        _uiState.update { applyFilters(it.copy(startDate = from, endDate = to, scrollToTop = true)) }
     }
 
     fun resetFilters() {
-        _uiState.update { 
-            applyFilters(it.copy(
-                selectedMood = null,
-                sortOrder = SortOrder.NEWEST_FIRST,
-                startDate = null,
-                endDate = null,
-                searchQuery = "",
-                scrollToTop = true
-            ))
+        _uiState.update {
+            applyFilters(
+                it.copy(
+                    selectedMood = null,
+                    sortOrder = SortOrder.NEWEST_FIRST,
+                    startDate = null,
+                    endDate = null,
+                    searchQuery = "",
+                    scrollToTop = true
+                )
+            )
         }
     }
 
@@ -85,8 +89,10 @@ class HistoryViewModel @Inject constructor(
         var records = state.allRecords
 
         if (state.searchQuery.isNotBlank()) {
+            val q = state.searchQuery.trim()
             records = records.filter {
-                it.note?.contains(state.searchQuery, ignoreCase = true) == true
+                it.note?.contains(q, ignoreCase = true) == true ||
+                    it.tags?.contains(q, ignoreCase = true) == true
             }
         }
 
@@ -95,7 +101,14 @@ class HistoryViewModel @Inject constructor(
         }
 
         state.startDate?.let { start ->
-            records = records.filter { it.timestamp >= start }
+            val startOfDay = Calendar.getInstance().apply {
+                timeInMillis = start
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            records = records.filter { it.timestamp >= startOfDay }
         }
 
         state.endDate?.let { end ->

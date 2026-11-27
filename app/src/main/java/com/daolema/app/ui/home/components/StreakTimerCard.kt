@@ -1,30 +1,48 @@
 package com.daolema.app.ui.home.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daolema.app.data.db.entity.Challenge
 import com.daolema.app.domain.model.StreakState
+import com.daolema.app.ui.components.AppCard
+import com.daolema.app.ui.components.PulsingDot
+import com.daolema.app.ui.theme.AppMotion
+import com.daolema.app.ui.theme.AppTextStyles
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
+import java.util.Locale
 
 @Composable
 fun StreakTimerCard(
@@ -33,159 +51,252 @@ fun StreakTimerCard(
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
-    
+
+    // 呼吸式进度环：表示当天 24 小时进度，或无记录时的静态微弱环
+    val dayProgress = if (streak.isActive) {
+        ((streak.totalSeconds % 86400L).toFloat() / 86400f).coerceIn(0.02f, 1f)
+    } else {
+        0f
+    }
+    val animatedSweep by animateFloatAsState(
+        targetValue = dayProgress * 360f,
+        animationSpec = AppMotion.gentleSpring(),
+        label = "day_ring_sweep"
+    )
+
+    val infiniteTransition = rememberInfiniteTransition(label = "ring_breath")
+    val ringAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.22f,
+        targetValue = 0.45f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2400, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ring_breath_alpha"
+    )
+
     AppCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DesignTokens.Spacing.lg),
-        elevation = DesignTokens.Elevation.lg
+        elevation = DesignTokens.Elevation.md,
+        cornerRadius = DesignTokens.Radius.xl
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(DesignTokens.Spacing.xxl)
+                .padding(horizontal = DesignTokens.Spacing.xl, vertical = DesignTokens.Spacing.xl)
         ) {
+            // 顶部状态行：左侧小呼吸点 + 文案，右侧历史最长徽标
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(colors.accentPrimary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccessTime,
-                        contentDescription = null,
-                        modifier = Modifier.size(DesignTokens.IconSize.lg),
-                        tint = colors.accentPrimary
+                    if (streak.isActive) {
+                        PulsingDot(color = colors.accentPrimary)
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(colors.textDisabled)
+                        )
+                    }
+                    Text(
+                        text = if (streak.isActive) "已平稳坚持" else "等待首次记录",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textSecondary
                     )
                 }
-                Spacer(Modifier.width(DesignTokens.Spacing.lg))
-                Text(
-                    text = "距离上次导管",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textSecondary,
-                    letterSpacing = 0.2.sp
-                )
+
+                if (streak.longestDays > 0) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                            .background(colors.bgTertiary)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "最长 ${streak.longestDays} 天",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textSecondary
+                        )
+                    }
+                }
             }
 
-            Spacer(Modifier.height(DesignTokens.Spacing.lg))
+            Spacer(Modifier.height(DesignTokens.Spacing.xl))
 
-            Row(
+            // 居中主视觉：呼吸圆环 + 翻牌式天数 + 精确时分秒
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.Bottom
+                contentAlignment = Alignment.Center
             ) {
-                TimeDigit(value = streak.currentDays, label = "天", isLarge = true)
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
-                TimeSeparator()
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
-                TimeDigit(value = streak.currentHours, label = "时")
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
-                TimeSeparator()
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
-                TimeDigit(value = streak.currentMinutes, label = "分")
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
-                TimeSeparator()
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
-                TimeDigit(value = streak.currentSeconds, label = "秒")
+                Box(
+                    modifier = Modifier.size(176.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val strokePx = 6.dp.toPx()
+                        // 底轨
+                        drawArc(
+                            color = colors.bgTertiary,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                        )
+                        // 柔和呼吸光晕外圈
+                        if (streak.isActive) {
+                            drawArc(
+                                color = colors.accentPrimary.copy(alpha = ringAlpha * 0.35f),
+                                startAngle = -90f,
+                                sweepAngle = animatedSweep,
+                                useCenter = false,
+                                style = Stroke(width = strokePx * 1.9f, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = colors.accentPrimary,
+                                startAngle = -90f,
+                                sweepAngle = animatedSweep,
+                                useCenter = false,
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            RollingNumber(
+                                value = streak.currentDays,
+                                fontSize = 52,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "天",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.height(6.dp))
+
+                        // 精确时分秒胶囊
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(DesignTokens.Radius.full))
+                                .background(colors.bgTertiary.copy(alpha = 0.85f))
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            SmallTimeUnit(value = streak.currentHours, suffix = "时")
+                            Text(":", fontSize = 12.sp, color = colors.textMuted)
+                            SmallTimeUnit(value = streak.currentMinutes, suffix = "分")
+                            Text(":", fontSize = 12.sp, color = colors.textMuted)
+                            SmallTimeUnit(value = streak.currentSeconds, suffix = "秒", highlight = streak.isActive)
+                        }
+                    }
+                }
             }
 
             challenge?.let { chall ->
-                Spacer(Modifier.height(DesignTokens.Spacing.xxl))
-                HorizontalDivider(
-                    color = colors.borderDefault.copy(alpha = 0.4f),
-                    thickness = 0.5.dp
-                )
+                Spacer(Modifier.height(DesignTokens.Spacing.xl))
+                HorizontalDivider(color = colors.borderSubtle, thickness = 1.dp)
                 Spacer(Modifier.height(DesignTokens.Spacing.lg))
-                
-                ChallengeProgressSection(challenge = chall)
+                ChallengeProgressSection(
+                    challenge = chall,
+                    currentStreakDays = streak.currentDays
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TimeDigit(
+private fun RollingNumber(
     value: Int,
-    label: String,
-    isLarge: Boolean = false,
-    modifier: Modifier = Modifier
+    fontSize: Int,
+    color: androidx.compose.ui.graphics.Color
 ) {
-    val colors = appColors()
-    val animatedValue by animateIntAsState(
-        targetValue = value,
-        animationSpec = tween(300, easing = EaseOutCubic),
-        label = "digit_value"
-    )
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = {
+            if (targetState > initialState) {
+                (slideInVertically { it / 2 } + fadeIn(AppMotion.quickFade(180)))
+                    .togetherWith(slideOutVertically { -it / 2 } + fadeOut(AppMotion.quickFade(120)))
+            } else {
+                (slideInVertically { -it / 2 } + fadeIn(AppMotion.quickFade(180)))
+                    .togetherWith(slideOutVertically { it / 2 } + fadeOut(AppMotion.quickFade(120)))
+            }
+        },
+        label = "rolling_number"
+    ) { num ->
         Text(
-            text = String.format("%02d", animatedValue),
-            fontSize = if (isLarge) 42.sp else 28.sp,
-            fontWeight = FontWeight.Black,
-            color = if (isLarge) colors.textPrimary else colors.textSecondary,
-            letterSpacing = (-1).sp,
-            style = androidx.compose.ui.text.TextStyle(
-                brush = if (isLarge) colors.primaryGradient else null
-            )
-        )
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = colors.textMuted,
-            letterSpacing = 0.5.sp
+            text = num.toString(),
+            style = AppTextStyles.TabularDigit,
+            fontSize = fontSize.sp,
+            color = color,
+            letterSpacing = (-1.5).sp,
+            lineHeight = (fontSize + 4).sp
         )
     }
 }
 
 @Composable
-private fun TimeSeparator(
-    modifier: Modifier = Modifier
+private fun SmallTimeUnit(
+    value: Int,
+    suffix: String,
+    highlight: Boolean = false
 ) {
     val colors = appColors()
-    val infiniteTransition = rememberInfiniteTransition(label = "blink")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "separator_alpha"
-    )
-
-    Text(
-        text = ":",
-        fontSize = 28.sp,
-        fontWeight = FontWeight.Bold,
-        color = colors.accentPrimary.copy(alpha = alpha),
-        modifier = modifier.padding(bottom = 16.dp)
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = String.format(Locale.getDefault(), "%02d", value),
+            style = AppTextStyles.TabularDigit,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (highlight) colors.accentPrimary else colors.textPrimary
+        )
+        Text(
+            text = suffix,
+            fontSize = 10.sp,
+            color = colors.textMuted,
+            modifier = Modifier.padding(start = 1.dp)
+        )
+    }
 }
 
 @Composable
 private fun ChallengeProgressSection(
     challenge: Challenge,
+    currentStreakDays: Int,
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
-    
-    val elapsedDays = ((System.currentTimeMillis() - challenge.startTime) / (1000 * 60 * 60 * 24)).toInt()
-    val progress = (elapsedDays.toFloat() / challenge.targetDays.toFloat()).coerceIn(0f, 1f)
-    
+
+    val elapsedDays = ((System.currentTimeMillis() - challenge.startTime) / 86_400_000L).toInt()
+    val effectiveDays = minOf(elapsedDays, currentStreakDays).coerceAtLeast(0)
+    val progress = (effectiveDays.toFloat() / challenge.targetDays.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(800, easing = EaseOutCubic),
-        label = "progress"
+        animationSpec = AppMotion.gentleSpring(),
+        label = "challenge_progress"
     )
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -194,32 +305,33 @@ private fun ChallengeProgressSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Flag,
                     contentDescription = null,
-                    modifier = Modifier.size(DesignTokens.IconSize.sm),
+                    modifier = Modifier.size(16.dp),
                     tint = colors.accentSecondary
                 )
-                Spacer(Modifier.width(DesignTokens.Spacing.sm))
                 Text(
-                    text = "${challenge.targetDays}天戒色",
+                    text = "${challenge.targetDays} 天挑战",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    letterSpacing = 0.2.sp
+                    color = colors.textPrimary
                 )
             }
             Text(
-                text = "${(animatedProgress * 100).toInt()}%",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.accentSecondary,
-                letterSpacing = 0.3.sp
+                text = "$effectiveDays / ${challenge.targetDays} 天 · ${(animatedProgress * 100).toInt()}%",
+                style = AppTextStyles.TabularDigit,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = colors.accentSecondary
             )
         }
 
-        Spacer(Modifier.height(DesignTokens.Spacing.md))
+        Spacer(Modifier.height(10.dp))
 
         Box(
             modifier = Modifier
@@ -231,51 +343,10 @@ private fun ChallengeProgressSection(
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(animatedProgress)
+                    .fillMaxWidth(animatedProgress.coerceAtLeast(if (effectiveDays > 0) 0.03f else 0f))
                     .clip(RoundedCornerShape(DesignTokens.Radius.full))
-                    .background(brush = colors.accentGradient)
+                    .background(colors.accentSecondary)
             )
         }
-
-        Spacer(Modifier.height(DesignTokens.Spacing.sm))
-
-        Text(
-            text = "已坚持 $elapsedDays 天",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = colors.textMuted,
-            letterSpacing = 0.2.sp
-        )
     }
-}
-
-@Composable
-private fun AppCard(
-    modifier: Modifier = Modifier,
-    elevation: Dp = DesignTokens.Elevation.sm,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val colors = appColors()
-    
-    Column(
-        modifier = modifier
-            .shadow(
-                elevation = elevation,
-                shape = RoundedCornerShape(DesignTokens.Radius.xl),
-                spotColor = colors.accentPrimary.copy(alpha = 0.06f)
-            )
-            .clip(RoundedCornerShape(DesignTokens.Radius.xl))
-            .background(colors.bgSecondary)
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        colors.borderDefault.copy(alpha = 0.5f),
-                        colors.borderSubtle.copy(alpha = 0.3f)
-                    )
-                ),
-                shape = RoundedCornerShape(DesignTokens.Radius.xl)
-            ),
-        content = content
-    )
 }
