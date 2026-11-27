@@ -38,6 +38,11 @@ class AppPreferences @Inject constructor(
         val USER_NICKNAME = stringPreferencesKey("user_nickname")
         val USER_AVATAR_URI = stringPreferencesKey("user_avatar_uri")
         val CUSTOM_TAGS = stringPreferencesKey("custom_tags")
+
+        val DEFAULT_TAGS = listOf(
+            "洗澡", "睡前", "深夜", "清晨", "午休", "周末",
+            "无聊时", "压力大", "独处", "刷手机", "刚醒", "运动后", "喝醉后", "游戏后"
+        )
     }
 
     val isAppLockEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_APP_LOCK_ENABLED] ?: false }
@@ -56,9 +61,28 @@ class AppPreferences @Inject constructor(
     val userNickname: Flow<String> = context.dataStore.data.map { it[USER_NICKNAME] ?: "用户" }
     val userAvatarUri: Flow<String?> = context.dataStore.data.map { it[USER_AVATAR_URI] }
     val customTags: Flow<List<String>> = context.dataStore.data.map {
-        (it[CUSTOM_TAGS] ?: "睡前,深夜,清晨,周末,无聊时,压力大,独处,喝醉后,游戏后")
-            .split(",")
-            .filter { tag -> tag.isNotBlank() }
+        val raw = it[CUSTOM_TAGS]
+        if (raw.isNullOrBlank()) {
+            DEFAULT_TAGS
+        } else {
+            val saved = raw.split(",").map { tag -> tag.trim() }.filter { tag -> tag.isNotBlank() }
+            (saved + DEFAULT_TAGS).distinct()
+        }
+    }
+
+    suspend fun addCustomTag(tag: String) {
+        val trimmed = tag.trim()
+        if (trimmed.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[CUSTOM_TAGS]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotBlank() }
+                ?: DEFAULT_TAGS
+            if (trimmed !in current) {
+                prefs[CUSTOM_TAGS] = (current + trimmed).joinToString(",")
+            }
+        }
     }
 
     suspend fun <T> update(key: Preferences.Key<T>, value: T) {

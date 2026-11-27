@@ -54,12 +54,12 @@ fun TrendChartView(
     dailyData: List<Pair<Int, Int>>,
     monthlyData: List<Pair<String, Int>>,
     yearlyData: List<Pair<Int, Int>>,
+    currentMonth: Calendar = remember { Calendar.getInstance() },
+    currentYear: Int = remember { Calendar.getInstance().get(Calendar.YEAR) },
     onLoadDailyData: (year: Int, month: Int) -> Unit = { _, _ -> },
     onLoadMonthlyData: (year: Int) -> Unit = { _ -> }
 ) {
     var selectedPeriod by remember { mutableStateOf(TrendPeriod.DAILY) }
-    var currentMonth by remember { mutableStateOf(Calendar.getInstance()) }
-    var currentYear by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.YEAR)) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         SlidingSegmentedControl(
@@ -81,7 +81,6 @@ fun TrendChartView(
             TrendPeriod.DAILY -> DailyTrendChart(
                 currentMonth = currentMonth,
                 onMonthChange = {
-                    currentMonth = it
                     onLoadDailyData(it.get(Calendar.YEAR), it.get(Calendar.MONTH))
                 },
                 data = dailyData
@@ -89,7 +88,6 @@ fun TrendChartView(
             TrendPeriod.MONTHLY -> MonthlyTrendChart(
                 currentYear = currentYear,
                 onYearChange = {
-                    currentYear = it
                     onLoadMonthlyData(it)
                 },
                 data = monthlyData

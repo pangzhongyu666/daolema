@@ -141,6 +141,41 @@ class EngineRegressionTest {
         )
     }
 
+    @Test
+    fun `fun achievements unlock for shower tag, midnight, multi-daily, and all-day collector`() {
+        val baseDay = recordAt(0, hour = 0, mood = 5)
+        val sameDayRecords = listOf(
+            baseDay.copy(tags = "洗澡,深夜", note = "测试备注"),
+            recordAt(0, hour = 7, mood = 4).copy(tags = "清晨,刚醒"),
+            recordAt(0, hour = 15, mood = 3).copy(tags = "午休,刷手机"),
+            recordAt(1, hour = 20, mood = 4).copy(tags = "睡前")
+        )
+
+        val unlocked = AchievementEngine.check(sameDayRecords, 0)
+
+        assertTrue(unlocked.contains(AchievementDef.FIRST_BLOOD))
+        assertTrue(unlocked.contains(AchievementDef.SHOWER_THINKER))
+        assertTrue(unlocked.contains(AchievementDef.MIDNIGHT_BELL))
+        assertTrue(unlocked.contains(AchievementDef.DOUBLE_TAP))
+        assertTrue(unlocked.contains(AchievementDef.HAT_TRICK))
+        assertTrue(unlocked.contains(AchievementDef.ALL_DAY_COLLECTOR))
+        assertTrue(unlocked.contains(AchievementDef.TAG_COLLECTOR))
+        assertTrue(unlocked.contains(AchievementDef.ZEN_WEEK))
+    }
+
+    @Test
+    fun `seven day activity streak and note-mood milestones unlock at threshold`() {
+        val records = (0..9).map { i ->
+            recordAt(daysAgo = i, hour = 12, mood = 3).copy(note = "随笔 $i")
+        }
+
+        val unlocked = AchievementEngine.check(records, 0)
+
+        assertTrue(unlocked.contains(AchievementDef.SEVEN_DAY_ACT))
+        assertTrue(unlocked.contains(AchievementDef.MOOD_JOURNALIST))
+        assertTrue(unlocked.contains(AchievementDef.WRITER))
+    }
+
     // endregion
 
     // region InsightEngine

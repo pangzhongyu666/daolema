@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SentimentDissatisfied
@@ -34,17 +35,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.ui.components.AppPrimaryButton
 import com.daolema.app.ui.theme.AppMotion
 import com.daolema.app.ui.theme.AppTextStyles
 import com.daolema.app.ui.theme.DesignTokens
 import com.daolema.app.ui.theme.appColors
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-private val defaultPresetTags = listOf(
-    "压力大", "无聊", "睡前", "独处", "情绪低落"
-)
+private val defaultPresetTags = AppPreferences.DEFAULT_TAGS
 
 private data class MoodItem(
     val icon: ImageVector,
@@ -82,6 +86,7 @@ fun RecordDetailSheet(
     onDismiss: () -> Unit,
     onConfirm: (timestamp: Long, duration: Int?, mood: Int?, note: String?, tags: List<String>) -> Unit,
     initialTimestamp: Long? = null,
+    allowTimeEdit: Boolean = false,
     presetTags: List<String> = defaultPresetTags
 ) {
     val colors = appColors()
@@ -93,10 +98,82 @@ fun RecordDetailSheet(
     var customTagInput by remember { mutableStateOf("") }
     var isAddingCustomTag by remember { mutableStateOf(false) }
 
+    // 补记时间状态（默认取 initialTimestamp 的时分）
+    val initialCal = remember(initialTimestamp) {
+        Calendar.getInstance().apply {
+            if (initialTimestamp != null) timeInMillis = initialTimestamp
+        }
+    }
+    var selectedHour by remember(initialTimestamp) { mutableIntStateOf(initialCal.get(Calendar.HOUR_OF_DAY)) }
+    var selectedMinute by remember(initialTimestamp) { mutableIntStateOf(initialCal.get(Calendar.MINUTE)) }
+    var showTimePickerDialog by remember { mutableStateOf(false) }
+
     val durationMinutes = positionToMinutes(sliderPos)
     val moodItemsList = moodItems()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val effectivePresetTags = presetTags.ifEmpty { defaultPresetTags }
+    val dateLabel = remember(initialTimestamp) {
+        initialTimestamp?.let {
+            SimpleDateFormat("yyyy 年 MM 月 dd 日", Locale.getDefault()).format(Date(it))
+        }
+    }
+
+    if (showTimePickerDialog) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = selectedHour,
+            initialMinute = selectedMinute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePickerDialog = false },
+            containerColor = colors.bgSecondary,
+            titleContentColor = colors.textPrimary,
+            title = { Text("选择记录时间", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TimePicker(
+                        state = timePickerState,
+                        colors = TimePickerDefaults.colors(
+                            clockDialColor = colors.bgTertiary,
+                            selectorColor = colors.accentPrimary,
+                            containerColor = colors.bgSecondary,
+                            timeSelectorSelectedContainerColor = colors.accentPrimary.copy(alpha = 0.18f),
+                            timeSelectorUnselectedContainerColor = colors.bgTertiary,
+                            timeSelectorSelectedContentColor = colors.accentPrimary,
+                            timeSelectorUnselectedContentColor = colors.textPrimary,
+                            clockDialSelectedContentColor = Color.White,
+                            clockDialUnselectedContentColor = colors.textPrimary
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        selectedHour = timePickerState.hour
+                        selectedMinute = timePickerState.minute
+                        showTimePickerDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accentPrimary,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(DesignTokens.Radius.md)
+                ) {
+                    Text("确定", fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePickerDialog = false }) {
+                    Text("取消", color = colors.textSecondary)
+                }
+            },
+            shape = RoundedCornerShape(DesignTokens.Radius.xl)
+        )
+    }
 
     val sliderColors = SliderDefaults.colors(
         thumbColor = colors.accentPrimary,
@@ -127,12 +204,111 @@ fun RecordDetailSheet(
                 .padding(bottom = DesignTokens.Spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
-            Text(
-                text = "记下这一次",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (allowTimeEdit) "补记一条" else "记下这一次",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+                if (dateLabel != null && allowTimeEdit) {
+                    Text(
+                        text = dateLabel,
+                        fontSize = 12.sp,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+
+            // 补记模式下可选择具体时刻（含快捷时段芯片 + 自定义时间选择）
+            if (allowTimeEdit) {
+                SheetSection(label = "发生时间") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(DesignTokens.Radius.md))
+                            .background(colors.bgTertiary.copy(alpha = 0.7f))
+                            .border(1.dp, colors.borderDefault, RoundedCornerShape(DesignTokens.Radius.md))
+                            .clickable { showTimePickerDialog = true }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccessTime,
+                                contentDescription = null,
+                                tint = colors.accentPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = String.format(Locale.getDefault(), "%02d:%02d", selectedHour, selectedMinute),
+                                style = AppTextStyles.TabularDigit,
+                                fontSize = 17.sp,
+                                color = colors.textPrimary
+                            )
+                        }
+                        Text(
+                            text = "点此修改",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.accentPrimary
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    val quickTimes = listOf(
+                        "凌晨" to (1 to 30),
+                        "清晨" to (7 to 30),
+                        "午间" to (12 to 30),
+                        "傍晚" to (18 to 30),
+                        "睡前" to (23 to 0)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        quickTimes.forEach { (label, hm) ->
+                            val isActive = selectedHour == hm.first && selectedMinute == hm.second
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 32.dp)
+                                    .clip(RoundedCornerShape(DesignTokens.Radius.sm))
+                                    .background(if (isActive) colors.accentPrimary.copy(alpha = 0.16f) else colors.bgTertiary.copy(alpha = 0.55f))
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isActive) colors.accentPrimary.copy(alpha = 0.45f) else colors.borderSubtle,
+                                        shape = RoundedCornerShape(DesignTokens.Radius.sm)
+                                    )
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedHour = hm.first
+                                        selectedMinute = hm.second
+                                    }
+                                    .padding(vertical = 5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isActive) colors.accentPrimary else colors.textSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             // 时长
             SheetSection(label = "持续时长") {
@@ -402,7 +578,19 @@ fun RecordDetailSheet(
             AppPrimaryButton(
                 text = "保存记录",
                 onClick = {
-                    val timestamp = initialTimestamp ?: System.currentTimeMillis()
+                    val timestamp = when {
+                        allowTimeEdit && initialTimestamp != null -> {
+                            Calendar.getInstance().apply {
+                                timeInMillis = initialTimestamp
+                                set(Calendar.HOUR_OF_DAY, selectedHour)
+                                set(Calendar.MINUTE, selectedMinute)
+                                set(Calendar.SECOND, 0)
+                                set(Calendar.MILLISECOND, 0)
+                            }.timeInMillis
+                        }
+                        initialTimestamp != null -> initialTimestamp
+                        else -> System.currentTimeMillis()
+                    }
                     onConfirm(
                         timestamp,
                         durationMinutes,

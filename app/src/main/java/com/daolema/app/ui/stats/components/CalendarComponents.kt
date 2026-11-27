@@ -42,6 +42,7 @@ private data class CalendarDayData(
 
 @Composable
 fun CalendarView(
+    currentMonth: Calendar,
     calendarData: Map<String, Int>,
     selectedDate: Calendar?,
     recordsForDate: List<Record>,
@@ -51,7 +52,6 @@ fun CalendarView(
     onMonthChanged: (Calendar) -> Unit = {}
 ) {
     val colors = appColors()
-    var currentMonth by remember { mutableStateOf(Calendar.getInstance()) }
     val monthFormat = remember { SimpleDateFormat("yyyy 年 MM 月", Locale.getDefault()) }
     val weekDays = listOf("日", "一", "二", "三", "四", "五", "六")
 
@@ -71,7 +71,6 @@ fun CalendarView(
                 contentDescription = "上个月",
                 onClick = {
                     val prev = (currentMonth.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
-                    currentMonth = prev
                     onMonthChanged(prev)
                 }
             )
@@ -88,7 +87,6 @@ fun CalendarView(
                 contentDescription = "下个月",
                 onClick = {
                     val next = (currentMonth.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
-                    currentMonth = next
                     onMonthChanged(next)
                 }
             )
@@ -365,14 +363,16 @@ private fun SelectedDateDetail(
 @Composable
 fun AddRecordForDateSheet(
     date: Calendar,
+    presetTags: List<String>,
     onDismiss: () -> Unit,
     onAdd: (timestamp: Long, duration: Int?, mood: Int?, note: String?, tags: List<String>) -> Unit
 ) {
-    // 使用中午 12:00 而非 00:00，避免补记误触发「夜猫子(0-4点)」成就，也更符合自然日期代表时间。
-    val timestamp = remember(date.timeInMillis) {
+    // 默认时间取当前时刻的时分（如果是历史日期，用户也可自由在面板里修改具体时刻）。
+    val initialTimestamp = remember(date.timeInMillis) {
+        val now = Calendar.getInstance()
         (date.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, 12)
-            set(Calendar.MINUTE, 0)
+            set(Calendar.HOUR_OF_DAY, now.get(Calendar.HOUR_OF_DAY))
+            set(Calendar.MINUTE, now.get(Calendar.MINUTE))
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
@@ -381,6 +381,8 @@ fun AddRecordForDateSheet(
     RecordDetailSheet(
         onDismiss = onDismiss,
         onConfirm = onAdd,
-        initialTimestamp = timestamp
+        initialTimestamp = initialTimestamp,
+        allowTimeEdit = true,
+        presetTags = presetTags
     )
 }

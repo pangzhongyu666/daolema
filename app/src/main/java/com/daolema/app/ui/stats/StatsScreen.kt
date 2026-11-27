@@ -206,10 +206,12 @@ private fun InsightCard(insight: Insight) {
 
 @Composable
 private fun CalendarContent(viewModel: StatsViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentMonth by viewModel.calendarMonth.collectAsStateWithLifecycle()
+    val selectedDate by viewModel.selectedCalendarDate.collectAsStateWithLifecycle()
     val calendarData by viewModel.calendarData.collectAsStateWithLifecycle()
     val recordsForDate by viewModel.recordsForSelectedDate.collectAsStateWithLifecycle()
 
-    var selectedDate by remember { mutableStateOf<Calendar?>(null) }
     var showAddRecordSheet by remember { mutableStateOf(false) }
 
     val todayEnd = remember {
@@ -225,6 +227,7 @@ private fun CalendarContent(viewModel: StatsViewModel) {
     if (showAddRecordSheet && selectedDate != null) {
         AddRecordForDateSheet(
             date = selectedDate!!,
+            presetTags = uiState.customTags,
             onDismiss = { showAddRecordSheet = false },
             onAdd = { timestamp, duration, mood, note, tags ->
                 viewModel.addRecordForDate(
@@ -247,32 +250,14 @@ private fun CalendarContent(viewModel: StatsViewModel) {
             .padding(horizontal = DesignTokens.Spacing.lg)
     ) {
         CalendarView(
+            currentMonth = currentMonth,
             calendarData = calendarData,
             selectedDate = selectedDate,
             recordsForDate = recordsForDate,
             isFutureDate = isFutureDate,
-            onDateSelected = { date ->
-                selectedDate = date
-                viewModel.loadRecordsForDate(date.timeInMillis)
-            },
+            onDateSelected = viewModel::selectCalendarDate,
             onAddRecord = { showAddRecordSheet = true },
-            onMonthChanged = { month ->
-                val start = (month.clone() as Calendar).apply {
-                    set(Calendar.DAY_OF_MONTH, 1)
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-                val end = (month.clone() as Calendar).apply {
-                    set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
-                    set(Calendar.HOUR_OF_DAY, 23)
-                    set(Calendar.MINUTE, 59)
-                    set(Calendar.SECOND, 59)
-                    set(Calendar.MILLISECOND, 999)
-                }.timeInMillis
-                viewModel.loadCalendarData(start, end)
-            }
+            onMonthChanged = viewModel::selectCalendarMonth
         )
     }
 }
@@ -282,6 +267,8 @@ private fun TrendContent(viewModel: StatsViewModel) {
     val dailyData by viewModel.dailyTrendData.collectAsStateWithLifecycle()
     val monthlyData by viewModel.monthlyTrendData.collectAsStateWithLifecycle()
     val yearlyData by viewModel.yearlyTrendData.collectAsStateWithLifecycle()
+    val dailyTrendMonth by viewModel.dailyTrendMonth.collectAsStateWithLifecycle()
+    val monthlyTrendYear by viewModel.monthlyTrendYear.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -292,6 +279,8 @@ private fun TrendContent(viewModel: StatsViewModel) {
             dailyData = dailyData,
             monthlyData = monthlyData,
             yearlyData = yearlyData,
+            currentMonth = dailyTrendMonth,
+            currentYear = monthlyTrendYear,
             onLoadDailyData = { year, month ->
                 viewModel.loadDailyTrendForMonth(year, month)
             },

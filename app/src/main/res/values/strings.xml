@@ -101,6 +101,30 @@
     <string name="ach_challenge_winner_desc">完成 1 次戒色挑战</string>
     <string name="ach_challenge_master_title">挑战大师</string>
     <string name="ach_challenge_master_desc">完成 5 次戒色挑战</string>
+    <string name="ach_first_blood_title">初试啼声</string>
+    <string name="ach_first_blood_desc">记下人生中的第一条记录</string>
+    <string name="ach_shower_thinker_title">浴室哲学家</string>
+    <string name="ach_shower_thinker_desc">在「洗澡」标签下留下一条记录</string>
+    <string name="ach_midnight_bell_title">零点钟声</string>
+    <string name="ach_midnight_bell_desc">在午夜 00:00–00:59 完成记录</string>
+    <string name="ach_double_tap_title">一日双响</string>
+    <string name="ach_double_tap_desc">同一天内记录达到 2 次</string>
+    <string name="ach_hat_trick_title">帽子戏法</string>
+    <string name="ach_hat_trick_desc">同一天内记录达到 3 次及以上</string>
+    <string name="ach_all_day_collector_title">全天候玩家</string>
+    <string name="ach_all_day_collector_desc">集齐凌晨、清晨、下午、晚间四个时段</string>
+    <string name="ach_mood_journalist_title">情绪观察家</string>
+    <string name="ach_mood_journalist_desc">累计记录 10 条带心情的记录</string>
+    <string name="ach_writer_title">深夜随笔家</string>
+    <string name="ach_writer_desc">累计写下 10 条带文字备注的记录</string>
+    <string name="ach_tag_collector_title">场景收藏家</string>
+    <string name="ach_tag_collector_desc">累计使用过 5 种不同的场景标签</string>
+    <string name="ach_monday_blues_title">周一综合症</string>
+    <string name="ach_monday_blues_desc">在周一留下记录</string>
+    <string name="ach_zen_week_title">淡定如风</string>
+    <string name="ach_zen_week_desc">在心情「舒畅」状态下完成一次记录</string>
+    <string name="ach_seven_day_streak_act_title">一周全勤</string>
+    <string name="ach_seven_day_streak_act_desc">连续 7 天都有记录</string>
 
     <!-- Settings -->
     <string name="settings_section_appearance">外观</string>

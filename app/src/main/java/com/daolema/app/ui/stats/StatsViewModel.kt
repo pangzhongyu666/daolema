@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daolema.app.data.db.entity.Achievement
 import com.daolema.app.data.db.entity.Record
+import com.daolema.app.data.preferences.AppPreferences
 import com.daolema.app.data.repository.AchievementRepository
 import com.daolema.app.data.repository.RecordRepository
 import com.daolema.app.domain.model.AchievementDef
@@ -22,18 +23,28 @@ class StatsViewModel @Inject constructor(
     private val getStatsUseCase: GetStatsUseCase,
     private val achievementRepo: AchievementRepository,
     private val recordRepo: RecordRepository,
-    private val checkAchievementsUseCase: CheckAchievementsUseCase
+    private val checkAchievementsUseCase: CheckAchievementsUseCase,
+    private val prefs: AppPreferences
 ) : ViewModel() {
 
     data class UiState(
         val stats: StatsResult? = null,
         val achievements: List<Achievement> = emptyList(),
         val allAchievementDefs: List<AchievementDef> = AchievementDef.entries,
+        val customTags: List<String> = AppPreferences.DEFAULT_TAGS,
         val isLoading: Boolean = false
     )
 
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    // 将日历当前月份与选中日期提升到 ViewModel：
+    // 切换 Tab 或底部导航再返回时，UI 显示的月份与 calendarData 始终严格一致。
+    private val _calendarMonth = MutableStateFlow(startOfMonth(Calendar.getInstance()))
+    val calendarMonth: StateFlow<Calendar> = _calendarMonth.asStateFlow()
+
+    private val _selectedCalendarDate = MutableStateFlow<Calendar?>(null)
+    val selectedCalendarDate: StateFlow<Calendar?> = _selectedCalendarDate.asStateFlow()
 
     private val _calendarData = MutableStateFlow<Map<String, Int>>(emptyMap())
     val calendarData: StateFlow<Map<String, Int>> = _calendarData.asStateFlow()
@@ -50,18 +61,21 @@ class StatsViewModel @Inject constructor(
     private val _yearlyTrendData = MutableStateFlow<List<Pair<Int, Int>>>(emptyList())
     val yearlyTrendData: StateFlow<List<Pair<Int, Int>>> = _yearlyTrendData.asStateFlow()
 
-    // 记住当前用户正在查看的日历月份与趋势周期，数据变动时刷新当前视图而不是重置为本月/今年。
-    private var activeCalendarRange: Pair<Long, Long> = monthBoundsOf(Calendar.getInstance())
-    private var activeDailyYearMonth: Pair<Int, Int> = Calendar.getInstance().let {
-        it.get(Calendar.YEAR) to it.get(Calendar.MONTH)
-    }
-    private var activeMonthlyYear: Int = Calendar.getInstance().get(Calendar.YEAR)
-    private var activeSelectedDateMillis: Long? = null
+    private val _dailyTrendMonth = MutableStateFlow(startOfMonth(Calendar.getInstance()))
+    val dailyTrendMonth: StateFlow<Calendar> = _dailyTrendMonth.asStateFlow()
+
+    private val _monthlyTrendYear = MutableStateFlow(Calendar.getInstance().get(Calendar.YEAR))
+    val monthlyTrendYear: StateFlow<Int> = _monthlyTrendYear.asStateFlow()
 
     init {
         viewModelScope.launch {
             achievementRepo.getAllFlow().collect { achievements ->
                 _uiState.update { it.copy(achievements = achievements) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.customTags.collect { tags ->
+                _uiState.update { it.copy(customTags = tags) }
             }
         }
         viewModelScope.launch {
@@ -75,30 +89,35 @@ class StatsViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true) }
         val stats = getStatsUseCase(StatsPeriod.ALL)
         _uiState.update { it.copy(stats = stats, isLoading = false) }
-        loadCalendarDataInternal(activeCalendarRange.first, activeCalendarRange.second)
-        activeSelectedDateMillis?.let { loadRecordsForDateInternal(it) }
-        loadDailyTrendInternal(activeDailyYearMonth.first, activeDailyYearMonth.second)
-        loadMonthlyTrendInternal(activeMonthlyYear)
+        val (calStart, calEnd) = monthBoundsOf(_calendarMonth.value)
+        loadCalendarDataInternal(calStart, calEnd)
+        _selectedCalendarDate.value?.let { loadRecordsForDateInternal(it.timeInMillis) }
+        val trendMonth = _dailyTrendMonth.value
+        loadDailyTrendInternal(trendMonth.get(Calendar.YEAR), trendMonth.get(Calendar.MONTH))
+        loadMonthlyTrendInternal(_monthlyTrendYear.value)
         loadYearlyTrendInternal()
     }
 
-    fun loadCalendarData(start: Long, end: Long) {
-        activeCalendarRange = start to end
+    fun selectCalendarMonth(month: Calendar) {
+        val normalized = startOfMonth(month)
+        _calendarMonth.value = normalized
         viewModelScope.launch {
+            val (start, end) = monthBoundsOf(normalized)
             loadCalendarDataInternal(start, end)
+        }
+    }
+
+    fun selectCalendarDate(date: Calendar) {
+        val copy = date.clone() as Calendar
+        _selectedCalendarDate.value = copy
+        viewModelScope.launch {
+            loadRecordsForDateInternal(copy.timeInMillis)
         }
     }
 
     private suspend fun loadCalendarDataInternal(start: Long, end: Long) {
         val dailyData = recordRepo.getDailyDistribution(start, end)
         _calendarData.value = dailyData.associate { it.date to it.count }
-    }
-
-    fun loadRecordsForDate(timestamp: Long) {
-        activeSelectedDateMillis = timestamp
-        viewModelScope.launch {
-            loadRecordsForDateInternal(timestamp)
-        }
     }
 
     private suspend fun loadRecordsForDateInternal(timestamp: Long) {
@@ -119,17 +138,27 @@ class StatsViewModel @Inject constructor(
         viewModelScope.launch {
             recordRepo.addRecord(record)
             checkAchievementsUseCase()
-            // 同步更新该日期对应的记录详情与日历网格
             val cal = Calendar.getInstance().apply { timeInMillis = record.timestamp }
-            activeCalendarRange = monthBoundsOf(cal)
-            activeSelectedDateMillis = record.timestamp
+            val normalizedMonth = startOfMonth(cal)
+            _calendarMonth.value = normalizedMonth
+            _selectedCalendarDate.value = cal
+            val (start, end) = monthBoundsOf(normalizedMonth)
+            loadCalendarDataInternal(start, end)
             loadRecordsForDateInternal(record.timestamp)
-            loadCalendarDataInternal(activeCalendarRange.first, activeCalendarRange.second)
         }
     }
 
     fun loadDailyTrendForMonth(year: Int, month: Int) {
-        activeDailyYearMonth = year to month
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, month)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        _dailyTrendMonth.value = cal
         viewModelScope.launch {
             loadDailyTrendInternal(year, month)
         }
@@ -158,7 +187,7 @@ class StatsViewModel @Inject constructor(
     }
 
     fun loadMonthlyTrendForYear(year: Int) {
-        activeMonthlyYear = year
+        _monthlyTrendYear.value = year
         viewModelScope.launch {
             loadMonthlyTrendInternal(year)
         }
@@ -214,14 +243,16 @@ class StatsViewModel @Inject constructor(
         }
     }
 
+    private fun startOfMonth(cal: Calendar): Calendar = (cal.clone() as Calendar).apply {
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+
     private fun monthBoundsOf(month: Calendar): Pair<Long, Long> {
-        val start = (month.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val start = startOfMonth(month).timeInMillis
         val end = (month.clone() as Calendar).apply {
             set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
             set(Calendar.HOUR_OF_DAY, 23)

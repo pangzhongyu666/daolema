@@ -28,24 +28,35 @@ object AchievementEngine {
         if (records.isEmpty()) return unlocked
 
         val totalCount = records.size
+        if (totalCount >= 1) unlocked += AchievementDef.FIRST_BLOOD
         if (totalCount >= 10) unlocked += AchievementDef.COUNT_10
         if (totalCount >= 50) unlocked += AchievementDef.COUNT_50
         if (totalCount >= 100) unlocked += AchievementDef.COUNT_100
 
-        // 单次遍历提取时段、周末、月度统计，避免重复创建 Calendar
+        // 单次遍历提取全部时段、时长、日期、标签与情绪指标
         val cal = Calendar.getInstance()
+        val zone = ZoneId.systemDefault()
+        var hasMidnight = false
         var hasNightOwl = false
         var hasMorning = false
         var hasAfternoon = false
         var hasEvening = false
         var hasSpeedrun = false
         var hasMarathon = false
+        var hasMonday = false
         var hasWeekend = false
+        var hasShowerTag = false
+        var hasTopMood = false
+        var moodRecordedCount = 0
+        var noteRecordedCount = 0
+        val distinctTags = mutableSetOf<String>()
         val monthlyCounts = mutableMapOf<Int, Int>()
+        val dailyCounts = mutableMapOf<LocalDate, Int>()
 
         for (record in records) {
             cal.timeInMillis = record.timestamp
             val hour = cal.get(Calendar.HOUR_OF_DAY)
+            if (hour == 0) hasMidnight = true
             when (hour) {
                 in 0..4 -> hasNightOwl = true
                 in 5..9 -> hasMorning = true
@@ -58,45 +69,78 @@ object AchievementEngine {
             if (dur > 30) hasMarathon = true
 
             val dow = cal.get(Calendar.DAY_OF_WEEK)
+            if (dow == Calendar.MONDAY) hasMonday = true
             if (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY) {
                 hasWeekend = true
             }
 
+            record.mood?.let { m ->
+                moodRecordedCount++
+                if (m == 5) hasTopMood = true
+            }
+
+            if (!record.note.isNullOrBlank()) {
+                noteRecordedCount++
+            }
+
+            record.tags?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.forEach { tag ->
+                    distinctTags += tag
+                    if (tag.contains("洗澡") || tag.contains("沐浴")) {
+                        hasShowerTag = true
+                    }
+                }
+
             val monthKey = cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH)
             monthlyCounts[monthKey] = (monthlyCounts[monthKey] ?: 0) + 1
+
+            val localDate = Instant.ofEpochMilli(record.timestamp).atZone(zone).toLocalDate()
+            dailyCounts[localDate] = (dailyCounts[localDate] ?: 0) + 1
         }
 
+        if (hasMidnight) unlocked += AchievementDef.MIDNIGHT_BELL
         if (hasNightOwl) unlocked += AchievementDef.NIGHT_OWL
         if (hasMorning) unlocked += AchievementDef.MORNING_GLORY
         if (hasAfternoon) unlocked += AchievementDef.AFTERNOON_TEA
         if (hasEvening) unlocked += AchievementDef.EVENING_RELAX
-        if (hasSpeedrun) unlocked += AchievementDef.SPEEDRUNNER
-        if (hasMarathon) unlocked += AchievementDef.MARATHON
-        if (hasWeekend) unlocked += AchievementDef.WEEKEND_WARRIOR
-
-        if (calculateLongestActivityStreak(records) >= 3) {
-            unlocked += AchievementDef.DAILY_DRIVER
+        if (hasNightOwl && hasMorning && hasAfternoon && hasEvening) {
+            unlocked += AchievementDef.ALL_DAY_COLLECTOR
         }
 
+        if (hasSpeedrun) unlocked += AchievementDef.SPEEDRUNNER
+        if (hasMarathon) unlocked += AchievementDef.MARATHON
+
+        val maxDailyCount = dailyCounts.values.maxOrNull() ?: 0
+        if (maxDailyCount >= 2) unlocked += AchievementDef.DOUBLE_TAP
+        if (maxDailyCount >= 3) unlocked += AchievementDef.HAT_TRICK
+
+        val longestActivityStreak = calculateLongestActivityStreak(dailyCounts.keys)
+        if (longestActivityStreak >= 3) unlocked += AchievementDef.DAILY_DRIVER
+        if (longestActivityStreak >= 7) unlocked += AchievementDef.SEVEN_DAY_ACT
+
+        if (hasMonday) unlocked += AchievementDef.MONDAY_BLUES
+        if (hasWeekend) unlocked += AchievementDef.WEEKEND_WARRIOR
         if ((monthlyCounts.values.maxOrNull() ?: 0) >= 10) {
             unlocked += AchievementDef.MONTHLY_CHAMPION
         }
+
+        if (hasShowerTag) unlocked += AchievementDef.SHOWER_THINKER
+        if (distinctTags.size >= 5) unlocked += AchievementDef.TAG_COLLECTOR
+        if (hasTopMood) unlocked += AchievementDef.ZEN_WEEK
+        if (moodRecordedCount >= 10) unlocked += AchievementDef.MOOD_JOURNALIST
+        if (noteRecordedCount >= 10) unlocked += AchievementDef.WRITER
 
         return unlocked
     }
 
     /**
-     * 计算历史上任意一段连续有记录的最大天数，避免历史曾连续 3 天却因最近间隔而漏判。
+     * 计算历史上任意一段连续有记录的最大天数。
      */
-    private fun calculateLongestActivityStreak(records: List<Record>): Int {
-        if (records.isEmpty()) return 0
-
-        val zone = ZoneId.systemDefault()
-        val sortedDays: List<LocalDate> = records
-            .map { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
-            .distinct()
-            .sorted()
-        if (sortedDays.isEmpty()) return 0
+    private fun calculateLongestActivityStreak(days: Set<LocalDate>): Int {
+        if (days.isEmpty()) return 0
+        val sortedDays = days.sorted()
 
         var best = 1
         var current = 1
