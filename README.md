@@ -85,7 +85,7 @@
 
 前往 [GitHub Releases](https://github.com/pangzhongyu666/daolema/releases) 页面下载最新版本的签名 APK（`daolema-vX.Y.Z-release.apk`），在 Android 8.0（API 26）及以上设备安装即可使用。
 
-> 每次推送 `v*` 格式的版本标签（如 `v2.0.0`）时，GitHub Actions 会自动编译、签名并发布对应的 Release 安装包及 SHA-256 校验文件。
+> 每次把 `app/build.gradle.kts` 里的 `versionName` / `versionCode` 改完并推送 `main`，GitHub Actions 会自动打 tag（`v<versionName>`）、编译、签名并发布对应的 Release 安装包及 SHA-256 校验文件。
 
 ## 🛠️ 技术栈与架构
 
@@ -171,23 +171,40 @@ keyPassword=你的key密码
 
 ## 🚀 自动打包与发布
 
-仓库已配置 GitHub Actions 工作流 [`.github/workflows/release.yml`](./.github/workflows/release.yml)：
+仓库已配置 GitHub Actions 工作流 [`.github/workflows/release.yml`](./.github/workflows/release.yml)。**改完版本号推到 `main` 就自动打包发布，无需手动打 tag。**
 
-- **自动触发**：推送符合 `v*` 格式的标签（如 `v2.0.0`）时，自动执行编译、签名并创建 GitHub Release，附带 APK 与 `.sha256` 校验文件。
-- **手动触发**：在 GitHub 仓库的 **Actions → Build & Release APK → Run workflow** 中手动指定版本号触发打包。
+| 触发方式 | 行为 |
+| --- | --- |
+| 推送 `main` | 读取 `app/build.gradle.kts` 的 `versionName`，tag 记为 `v<versionName>`；远端没有该 tag → 编译签名 APK 并发布 Release；tag 已存在（版本号没变）→ 直接跳过，不重复打包 |
+| 推送 `v*` 标签 | 直接打包发布，覆盖同名 Release |
+| Actions → Build & Release APK → Run workflow | 手动补发：可覆盖 tag 名、勾选 `force` 强制重发、勾选 `prerelease` 标记预发布 |
 
-发布新版本标准流程：
+升级版本并发布（一条命令）：
+
+```powershell
+./scripts/bump-version.ps1 2.2.0 -Push
+```
+
+脚本会改 `versionName`、把 `versionCode` +1，并提交推送到 `main`；推送瞬间自动触发 Release 打包。
+
+等价的纯手工流程：
 
 ```bash
-# 1. 更新 app/build.gradle.kts 中的 versionCode 与 versionName 并提交
+# 1. 改 app/build.gradle.kts：versionName -> 2.2.0，versionCode +1
 git add app/build.gradle.kts
-git commit -m "chore: bump version to 2.0.1"
-git push origin main
+git commit -m "chore: bump version to 2.2.0"
+git push origin main      # 自动打 tag v2.2.0 并发布 Release，无需再 push tag
 
-# 2. 打标签并推送，自动触发 Release 打包
-git tag v2.0.1
-git push origin v2.0.1
+# 需要手动补 tag（例如重发旧版本、预发布）时：
+git tag v2.2.0-beta1
+git push origin v2.2.0-beta1
 ```
+
+每次发布的产物与说明：
+
+- `daolema-vX.Y.Z-release.apk`（已签名）+ 同名 `.sha256`
+- Release 说明自动带上 `versionName` / `versionCode` / APK 大小 / SHA-256 / 自上个 tag 以来的提交列表
+- `versionCode` 未递增、tag 与 `versionName` 不一致时，工作流会在日志里给出 `::warning::` 提示
 
 > 若 Fork 本仓库并希望启用正式签名打包，请在仓库 **Settings → Secrets and variables → Actions** 中配置以下 4 个 Secrets：
 > `RELEASE_KEYSTORE_BASE64`、`RELEASE_KEYSTORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`。

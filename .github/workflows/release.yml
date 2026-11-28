@@ -1,17 +1,30 @@
 name: Build & Release APK
 
+# 触发策略
+#  1) push 到 main：读取 app/build.gradle.kts 的 versionName，若远端还没有对应 tag（v<versionName>），
+#     自动打 tag 并发布 Release —— 即「改完版本号推送 main，就自动打包发布」。
+#  2) push tag v*：手动打标签时直接发布（覆盖同名 Release）。
+#  3) workflow_dispatch：手动补发 / 重发 / 指定任意 tag。
+
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag name (e.g. v2.0.0)'
-        required: true
+        description: '覆盖 Release tag（留空则使用 app/build.gradle.kts 的 versionName，形如 v2.2.0）'
+        required: false
         type: string
+      force:
+        description: '即使 tag 已存在也强制重新构建并覆盖 Release'
+        required: false
+        default: false
+        type: boolean
       prerelease:
-        description: 'Mark as prerelease'
+        description: '标记为预发布（tag 含 "-" 时自动视为预发布）'
         required: false
         default: false
         type: boolean
@@ -19,9 +32,133 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_FILE: app/build.gradle.kts
+  MODULE_APK_DIR: app/build/outputs/apk/release
+
 jobs:
+  detect-version:
+    name: Detect version
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+      tag_name: ${{ steps.check.outputs.tag_name }}
+      version: ${{ steps.check.outputs.version }}
+      version_code: ${{ steps.check.outputs.version_code }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+      prev_tag: ${{ steps.check.outputs.prev_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version from gradle and decide whether to release
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag_name }}
+          INPUT_FORCE: ${{ inputs.force }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          VERSION=$(grep -m1 -oP 'versionName\s*=\s*"\K[^"]+' "$GRADLE_FILE" || true)
+          VERSION_CODE=$(grep -m1 -oP 'versionCode\s*=\s*\K[0-9]+' "$GRADLE_FILE" || true)
+          if [ -z "$VERSION" ] || [ -z "$VERSION_CODE" ]; then
+            echo "::error::无法从 $GRADLE_FILE 解析 versionName / versionCode"
+            exit 1
+          fi
+          echo "解析到版本：versionName=$VERSION versionCode=$VERSION_CODE"
+
+          # ---- 决定 tag 名 ----
+          if [ -n "${INPUT_TAG:-}" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+          else
+            TAG_NAME="v${VERSION}"
+          fi
+
+          # ---- tag 是否已存在于远端 ----
+          TAG_EXISTS=false
+          if curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG_NAME}" >/dev/null 2>&1; then
+            TAG_EXISTS=true
+          fi
+
+          # ---- 是否发布 ----
+          RELEASE=true
+          REASON="版本号变更触发"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [ "$TAG_EXISTS" = "true" ] && [ "${INPUT_FORCE:-false}" != "true" ]; then
+              RELEASE=false
+              REASON="tag ${TAG_NAME} 已存在，且未勾选 force"
+            else
+              REASON="手动触发"
+            fi
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            REASON="推送 tag 触发"
+          elif [ "$TAG_EXISTS" = "true" ]; then
+            RELEASE=false
+            REASON="tag ${TAG_NAME} 已存在（版本号未变更），跳过打包"
+          fi
+
+          # ---- tag 与 gradle 版本一致性提示 ----
+          if [ "$TAG_NAME" != "v${VERSION}" ]; then
+            echo "::warning::tag $TAG_NAME 与 build.gradle.kts 中的 versionName $VERSION 不一致，产物仍按 $TAG_NAME 发布"
+          fi
+
+          # ---- versionCode 单调性提示（不影响发布）----
+          PREV_TAG=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG_NAME" | head -n1 || true)
+          if [ -n "$PREV_TAG" ]; then
+            PREV_CODE=$(git show "${PREV_TAG}:${GRADLE_FILE}" 2>/dev/null | grep -m1 -oP 'versionCode\s*=\s*\K[0-9]+' || true)
+            if [ -n "$PREV_CODE" ] && [ "$VERSION_CODE" -le "$PREV_CODE" ]; then
+              echo "::warning::versionCode=$VERSION_CODE 不大于上一个 tag $PREV_TAG 的 $PREV_CODE，覆盖安装可能失败"
+            fi
+          fi
+
+          # ---- 预发布判定 ----
+          PRERELEASE="${INPUT_PRERELEASE:-false}"
+          case "$TAG_NAME" in
+            *-*) PRERELEASE=true ;;
+          esac
+
+          {
+            echo "### Release 触发判定"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| versionName | \`$VERSION\` |"
+            echo "| versionCode | \`$VERSION_CODE\` |"
+            echo "| tag | \`$TAG_NAME\` |"
+            echo "| tag 是否已存在 | \`$TAG_EXISTS\` |"
+            echo "| 是否发布 | \`$RELEASE\` |"
+            echo "| 依据 | $REASON |"
+            echo "| prerelease | \`$PRERELEASE\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "release=$RELEASE"
+            echo "tag_name=$TAG_NAME"
+            echo "version=$VERSION"
+            echo "version_code=$VERSION_CODE"
+            echo "prerelease=$PRERELEASE"
+            echo "prev_tag=$PREV_TAG"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "release=$RELEASE tag=$TAG_NAME reason=$REASON"
+
   build-and-release:
     name: Build Signed Release APK
+    needs: detect-version
+    if: needs.detect-version.outputs.release == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -79,42 +216,77 @@ jobs:
       - name: Build Release APK
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Prepare release artifacts
+      - name: Prepare release assets
         id: artifact
         env:
-          INPUT_TAG: ${{ inputs.tag_name }}
+          TAG_NAME: ${{ needs.detect-version.outputs.tag_name }}
+          VERSION: ${{ needs.detect-version.outputs.version }}
+          VERSION_CODE: ${{ needs.detect-version.outputs.version_code }}
+          PREV_TAG: ${{ needs.detect-version.outputs.prev_tag }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG_NAME="${INPUT_TAG}"
-          else
-            TAG_NAME="${GITHUB_REF_NAME}"
-          fi
-
+          set -euo pipefail
           mkdir -p release-assets
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            SRC_APK="app/build/outputs/apk/release/app-release.apk"
+
+          if [ "$SIGNED" = "true" ]; then
+            SRC_APK="${MODULE_APK_DIR}/app-release.apk"
             OUT_APK="release-assets/daolema-${TAG_NAME}-release.apk"
           else
-            SRC_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+            SRC_APK="${MODULE_APK_DIR}/app-release-unsigned.apk"
             OUT_APK="release-assets/daolema-${TAG_NAME}-release-unsigned.apk"
           fi
 
           if [ ! -f "$SRC_APK" ]; then
-            SRC_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+            SRC_APK=$(find "${MODULE_APK_DIR}" -maxdepth 1 -name "*.apk" | head -n 1 || true)
           fi
-
-          if [ -z "$SRC_APK" ] || [ ! -f "$SRC_APK" ]; then
-            echo "Error: Release APK not found!"
-            ls -la app/build/outputs/apk/release || true
+          if [ -z "${SRC_APK:-}" ] || [ ! -f "$SRC_APK" ]; then
+            echo "::error::未找到 Release APK 产物"
+            ls -la "${MODULE_APK_DIR}" || true
             exit 1
           fi
 
           cp "$SRC_APK" "$OUT_APK"
-          (cd release-assets && sha256sum "$(basename "$OUT_APK")" > "$(basename "$OUT_APK").sha256")
+          APK_NAME=$(basename "$OUT_APK")
+          (cd release-assets && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+          SHA256=$(cut -d' ' -f1 "release-assets/$APK_NAME.sha256")
+          SIZE=$(du -h "$OUT_APK" | cut -f1)
+
+          # 变更记录
+          {
+            echo "## 导了吗 ${TAG_NAME}"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| versionName | \`${VERSION}\` |"
+            echo "| versionCode | \`${VERSION_CODE}\` |"
+            echo "| APK | \`${APK_NAME}\` |"
+            echo "| 大小 | ${SIZE} |"
+            echo "| SHA-256 | \`${SHA256}\` |"
+            echo "| 签名 | $([ "$SIGNED" = "true" ] && echo '已签名' || echo '未签名（仓库未配置 Secrets）') |"
+            echo ""
+            echo "### 安装"
+            echo ""
+            echo "下载 \`${APK_NAME}\` 后直接覆盖安装，保留本地数据；可用同目录 \`.sha256\` 文件校验完整性。"
+            echo ""
+            echo "### 变更"
+            echo ""
+            if [ -n "${PREV_TAG:-}" ]; then
+              git log --no-merges --pretty=format:'- %s (`%h`)' "${PREV_TAG}..HEAD" | head -n 60
+              echo ""
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG_NAME}"
+            else
+              echo "首个版本发布。"
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/commits/${TAG_NAME}"
+            fi
+          } > release-notes.md
 
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
-          echo "apk_name=$(basename "$OUT_APK")" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           ls -lh release-assets
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean up keystore files
         if: always()
@@ -123,16 +295,17 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: daolema-${{ steps.artifact.outputs.tag_name }}-apk
+          name: daolema-${{ needs.detect-version.outputs.tag_name }}-apk
           path: release-assets/*
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.artifact.outputs.tag_name }}
-          name: "导了吗 ${{ steps.artifact.outputs.tag_name }}"
-          generate_release_notes: true
-          prerelease: ${{ inputs.prerelease == true || contains(steps.artifact.outputs.tag_name, '-') }}
+          tag_name: ${{ needs.detect-version.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: "导了吗 ${{ needs.detect-version.outputs.tag_name }}"
+          body_path: release-notes.md
+          prerelease: ${{ needs.detect-version.outputs.prerelease == 'true' }}
           files: |
             release-assets/*.apk
             release-assets/*.sha256
